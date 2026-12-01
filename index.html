@@ -633,7 +633,7 @@ body.easy.phstats .dock .stp .pchips,body.easy.phstats .dock .stp .chips{display
 .stdl{margin:8px 0;border-top:1px solid var(--line);padding-top:6px}.stdl>b{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}.stdg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px}.stdg span{display:flex;flex-direction:column}.stdg small{font-size:11px;color:var(--muted)}.stdg b{font-size:16px}.stdg b.p{color:var(--r4)}.stdg b.m{color:var(--pu)}
 .diffr{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin:10px 0}.dfcol{display:flex;flex-direction:column;gap:10px}
 .diffr .dfb{min-height:84px;font-size:28px;font-family:'Barlow Condensed',sans-serif;font-weight:700;border:0;color:#fff}
-.diffr .d-1{background:#23924A}.diffr .d0{background:#7C8A9E}.diffr .d1{background:#D7263D}
+.diffr .d-1{background:#23924A}.diffr .dsv{background:#2E68BA}.diffr .d0{background:#7C8A9E}.diffr .d1{background:#D7263D}
 .diffr .dfcol .dfskip{flex:2}.diffr .dfcol .dfx{flex:1;font-size:18px}
 .diffr .dfskip{height:auto;min-height:0;font-size:24px;font-family:'Barlow Condensed',sans-serif;font-weight:700;color:var(--muted);border:2px dashed var(--line)}
 .dfq{display:block;margin-top:6px;font-size:19px;color:var(--ink)}
@@ -1044,7 +1044,7 @@ body.lrnfull .vnav{display:none}body.lrnfull #app{display:block;max-width:none;p
 /* ============ DONNÉES ============ */
 const APPID='volleycoach',KEY=APPID+'-v1';
 const CODE='2627';
-const APP_VERSION='V213';
+const APP_VERSION='V214';
 const LOGO='';
 const ROLES={Pa:'Passe',Pu:'Pointe',R4:'R4',C:'Centre',L:'Libéro'};
 const ROLE_ORDER=['Pa','Pu','R4','C','L'];
@@ -1565,15 +1565,15 @@ function replay0(m){
       // Faute de réception : réception − seule notée sur l'échange et point perdu.
       if(ev.st&&ev.st.length===1){const [k,sg,pid]=ev.st[0],inc=key=>{const a=S.fx[pid]||(S.fx[pid]=[{},{},{},{},{}]);a[si][key]=(a[si][key]||0)+1;};
         if(pid&&k==='srv'&&ev.w==='G'&&(ev.ace===1||(ev.ace==null&&sg>0)))inc('aceN'); // « Ace ? » : service + ou = seul noté ; sans réponse (avant la V167) : service + seul
-        if(pid&&k==='rec'&&sg<0&&ev.w==='A')inc('rfN');}
+        if(pid&&k==='rec'&&sg<0&&ev.w==='A'&&ev.fd!==0)inc('rfN');} // V214 : « Faute directe ? Non » l'écarte
       // V201 : kill : attaque + ou renvoi, dernière stat du point gagné, confirmé par « Kill ? Oui »
       // V204 : le kill n'est plus déduit des attaques + : killA (kills sur attaque) sert au kill % et à l'efficacité ; point sans réponse (avant la V201) : attaque + finale d'un point gagné
       if(ev.w==='G'&&ev.st&&ev.st.length&&(ev.kill===1||(ev.kill==null&&killCand(ev.st)&&ev.st[ev.st.length-1][0]==='att'))){const L=ev.st[ev.st.length-1];if(L[2]&&(L[0]==='att'||L[0]==='rel')){const a=S.fx[L[2]]||(S.fx[L[2]]=[{},{},{},{},{}]);a[si].killN=(a[si].killN||0)+1;if(L[0]==='att')a[si].killA=(a[si].killA||0)+1;}}
       // Faute directe : dernière action notée = service, défense ou attaque −, et point adverse aussitôt après ; V212 : « Faute directe ? Non » (ev.fd = 0) l'écarte
-      if(ev.w==='A'&&ev.fd!==0&&ev.st&&ev.st.length){const [k,sg,pid]=ev.st[ev.st.length-1];if(pid&&sg<0&&['srv','def','att','blk'].includes(k)){const a=S.fx[pid]||(S.fx[pid]=[{},{},{},{},{}]);a[si].fdN=(a[si].fdN||0)+1;a[si]['fd_'+k]=(a[si]['fd_'+k]||0)+1; /* V212 : par geste */if(S.hotNow)a[si].hot_fdN=(a[si].hot_fdN||0)+1;}}
+      if(ev.w==='A'&&ev.fd!==0&&ev.st&&ev.st.length){const [k,sg,pid]=ev.st[ev.st.length-1];if(pid&&sg<0&&['srv','rec','def','att','blk'].includes(k)){const a=S.fx[pid]||(S.fx[pid]=[{},{},{},{},{}]);a[si].fdN=(a[si].fdN||0)+1;a[si]['fd_'+k]=(a[si]['fd_'+k]||0)+1; /* V212 : par geste */if(S.hotNow)a[si].hot_fdN=(a[si].hot_fdN||0)+1;}}
       if(ev.st&&ev.st.length){
         for(const X of ev.st){const [k,sg,pid,rl]=X,key=k+(sg>0?'P':sg<0?'M':'N'),who=pid||'_eq';
-          const a=S.fx[who]||(S.fx[who]=[{},{},{},{},{}]);if(k==='rel'){a[si].relN=(a[si].relN||0)+1;if(rl==='q'){const rk='rq'+(sg>0?'P':sg<0?'M':'N');a[si][rk]=(a[si][rk]||0)+1;}continue;} // V212 : renvoi compté à part (nombre, et qualité s'il est coté), jamais dans les attaques
+          const a=S.fx[who]||(S.fx[who]=[{},{},{},{},{}]);if(k==='rly'&&rl==='s'){a[si].savN=(a[si].savN||0)+1;continue;} /* V214 : sauvetage compté à part */if(k==='rel'){a[si].relN=(a[si].relN||0)+1;if(rl==='q'){const rk='rq'+(sg>0?'P':sg<0?'M':'N');a[si][rk]=(a[si][rk]||0)+1;}continue;} // V212 : renvoi compté à part (nombre, et qualité s'il est coté), jamais dans les attaques
           a[si][key]=(a[si][key]||0)+1;
           if(S.hotNow&&['srv','rec','def','att','blk'].includes(k)){a[si]['hot_'+key]=(a[si]['hot_'+key]||0)+1;a[si].hot_n=(a[si].hot_n||0)+1;}}
         if(ev.w==='A'&&ev.st.some(x=>x[1]<0&&x[0]!=='pas'))set.oppFault++;
@@ -2304,6 +2304,7 @@ const LEGAL={
 <p><b>Usage</b> : l'application est destinée à un usage sportif. Vous vous engagez à saisir uniquement les données des joueurs pour lesquels vous y êtes autorisé (club, équipe) et à respecter le RGPD vis-à-vis d'eux.</p>
 <p><b>Version gratuite et Pro</b> : la version gratuite est décrite dans Réglages › VolleyCoach Pro. Les fonctions Pro sont accessibles gratuitement jusqu'au 31 août 2027, puis pendant 14 jours pour les nouveaux utilisateurs, puis avec un pass (voir les CGV).</p>
 <p><b>Disponibilité</b> : l'application fonctionne hors connexion ; les mises à jour passent par les stores. L'éditeur peut faire évoluer l'application sans préavis, sans supprimer les données stockées sur votre appareil.</p>
+<p><b>Vidéos et droit à l'image</b> : vous filmez, exportez et partagez les vidéos sous votre responsabilité. Avant de diffuser une vidéo ou un clip, assurez-vous d'avoir l'accord des personnes filmées (de leurs parents pour les mineurs), et ne diffusez que ce qui est nécessaire.</p>
 <p><b>Responsabilité</b> : les statistiques sont fournies à titre indicatif, à partir de vos saisies. L'éditeur ne peut être tenu responsable d'une perte de données liée à l'appareil, au navigateur ou à l'absence de sauvegarde.</p>
 <p><b>Droit applicable</b> : droit français. Éditeur : VolleyCoach (voir les mentions légales).</p>`],
  cgv:['Conditions générales de vente',`<p><b>Vendeur</b> : VolleyCoach, particulier, entreprise en cours de création (SIRET en cours d’attribution), 45 impasse des Maseliers, 34660 Cournonsec, France, volleycoachstats@gmail.com, +33 6 79 62 06 61. TVA non applicable, article 293 B du CGI.</p>
@@ -2829,9 +2830,9 @@ function vstDockOff(P){const V=store.vst;if(!V||vstDkShut()||(P&&P.drag))return 
 // « action isolée » (marges par type d'action, Réglages › Vidéo) ou « point entier » (marges de la saisie sur un film). Gratuit : 3 passes du passeur.
 // V186 : « Actions seules » (1,5 s avant / après chaque stat, réglable par type d'action) ou « Points entiers » (du service − 1,5 s au point + 1,5 s)
 function vmHint(w){return (w?tr('Tout le point de chaque stat retenue, du service (− {A} s) au point (+ {B} s).').replace('{A}',String(VS().pt.srv).replace('.',',')).replace('{B}',String(VS().pt.after).replace('.',',')):tr('Chaque stat retenue, de quelques secondes avant à quelques secondes après (1,5 s par défaut, Réglages › Vidéo › Clips par action).'))+' '+tr('Les extraits qui se suivent sont réunis.');}
-// V209 : version gratuite : clips joueur limités aux 5 premières actions retenues
-const VC_FREE=5;
-function vcRangesQ(m,r,q,O){let acts=vcActions(m,vcFilter(q));if(!proFor(m))acts=acts.slice(0,VC_FREE);return acts.length?vmRanges(m,r,acts,{off:O.off,act:VS().act,pt:VS().pt,whole:!!q.whole}):[];}
+// V209 : version gratuite : clips joueur limités ; V214 : une seule action de chaque type par joueur (1 service, 1 réception…)
+function vcFreeCut(A){const seen=new Set();return A.filter(a=>{const k=(a.pid||'')+'|'+a.kind;if(seen.has(k))return false;seen.add(k);return true;});}
+function vcRangesQ(m,r,q,O){let acts=vcActions(m,vcFilter(q));if(!proFor(m))acts=vcFreeCut(acts);return acts.length?vmRanges(m,r,acts,{off:O.off,act:VS().act,pt:VS().pt,whole:!!q.whole}):[];}
 const VM_Z=[[4,'Poste 4'],[3,'Centre'],[2,'Poste 2'],[1,'Pointe'],[6,'Poste 6'],[5,'Poste 5']];
 function vmQ(){return ui.vm||(ui.vm={pids:[],kinds:[],signs:[],zones:[],prev:[],whole:false,open:null});}
 function vmSelect(F,Q){const pro=isPro();let left=pro?Infinity:3;return F.map(({m,r})=>{const S=replay(m),O=vcOffset(m,r),kinds=pro?(Q.kinds.length?Q.kinds:null):['pas'];
@@ -2890,7 +2891,7 @@ function edMarks(m){const key=m.ev.length+'|'+(VID.edV||0);if(ED_C&&ED_C.m===m&&
       // V205 : début du point : heure notée, sinon déduit de la première stat datée (2 s avant, comme en saisie sur film) ; point sans stat : pas de début inventé
       if(!m.free){const f0=(e.st||[]).find(x=>ok(x[5]));if(ok(e.t0)||f0)L.push({k:'t0',ei,key:ei+':t0',pn:np,t:ok(e.t0)?e.t0:f0[5]-2000,virt:!ok(e.t0),ca:!!ca.t0,lab:tr('Début du point'),c:'⚑'});}
       // V210 : sh = libellé abrégé de l'historique replié (lettre de l'action, note, numéro du joueur)
-      (e.st||[]).forEach((x,j)=>L.push({k:'st',ei,j,key:ei+':s'+j,pn:np,t:ok(x[5])?x[5]:null,ca:x[7]===1,lab:stLab(x[0],x[1],x[3]),who:who(x),c:ED_LET[x[0]]||'•',sh:(ED_LET[x[0]]||'•')+(x[1]===1?'+':x[1]===-1?'−':x[1]===0?'=':'')+(x[2]?' '+pnum(m,x[2]):'')}));
+      (e.st||[]).forEach((x,j)=>L.push({k:'st',ei,j,key:ei+':s'+j,pn:np,t:ok(x[5])?x[5]:null,ca:x[7]===1,lab:stLab(x[0],x[1],x[3]),who:who(x),c:x[3]==='s'?'Sv':ED_LET[x[0]]||'•',sh:(x[3]==='s'?'Sv':ED_LET[x[0]]||'•')+(x[1]===1?'+':x[1]===-1?'−':x[1]===0?'=':'')+(x[2]?' '+pnum(m,x[2]):'')}));
       if(!m.free)L.push({k:'at',ei,key:ei+':at',pn:np,t:ok(e.at)?e.at:null,ca:!!ca.at,w:e.w,lab:!e.w?tr('Fin du point'):tr('Point')+' '+(e.w==='G'?T:opp),c:'●',sh:'● '+(e.w==='G'?tr('Pt'):e.w==='A'?tr('Adv'):tr('Fin'))});}
     else if(e.t==='sub'||e.t==='to')L.push({k:e.t,ei,key:ei+':'+e.t,pn:np,t:ok(e.at)?e.at:null,ca:e.ca===1,lab:e.t==='sub'?'🔁 '+tr('Changement'):'⏱ '+tr('Temps mort'),who:e.t==='sub'?pnum(m,e.i)+' ⇄ '+pnum(m,e.o):(e.s==='G'?T:opp),c:e.t==='sub'?'⇄':'T',sh:e.t==='sub'?pnum(m,e.i)+'⇄'+pnum(m,e.o):tr('TM')});});
   L.forEach((x,i)=>x.i=i);ED_C={m,key,L};return L;}
@@ -2962,9 +2963,9 @@ function edCardHTML(m,r,P,k){const L=edMarks(m),B=VID.edBack;const bk=''; /* V20
   return `${bk}<div class="edcw"><button class="edcard" data-act="edGo" data-k="${k.key}"><small>${esc(ctx)}</small><b>${esc(k.lab)}${k.who?' · '+esc(k.who):''}</b><small>${!unk?edPosLab(r,k.t)+' · ':''}<span class="${out?'bad':g!=null&&Math.abs(g)>200?'gap':''}">${esc(gap)}</span></small></button>${kq}</div>`;} // V210 : plus de pastilles des stats du point sous la carte (doublon de la barre du point et de l'historique)
 // V205 : édition : point gagné après un service + / = seul (ace) ou une attaque + / un renvoi en dernière action (kill) : question proposée sur la fin du point
 // V205 : relais / renvoi : note proposée s'il était coté, ou si sa cotation est activée dans les réglages
-function seQ(se){return (se.orig&&se.orig[0]===se.k&&se.orig[3]==='q')||!!store.prefs[se.k==='rel'?'relQ':'rlyQ'];}
+function seQ(se){return se.k==='rly'||(se.orig&&se.orig[0]===se.k&&se.orig[3]==='q')||!!store.prefs.relQ;} // V214 : relais toujours coté
 function edKA(m,k){if(!k||k.k!=='at')return null;const e=m.ev[k.ei];if(!e||e.t!=='pt')return null;const st=e.st||[];
-  if(e.w==='A')return fdCand(st)&&(store.prefs.fdQ||e.fd!=null)?{f:'fd',v:e.fd,who:st[st.length-1][2]}:null;if(e.w!=='G')return null;
+  if(e.w==='A')return fdCand(st,1)?{f:'fd',v:e.fd,who:st[st.length-1][2]}:null; /* V214 : toujours proposé en édition vidéo */if(e.w!=='G')return null;
   if(st.length===1&&st[0][0]==='srv'&&st[0][1]>=0&&st[0][2])return {f:'ace',v:e.ace,who:st[0][2]};if(killCand(st))return {f:'kill',v:e.kill,who:st[st.length-1][2]};return null;}
 // barre du point (remplace la barre de 6 s en édition) : le point de la stat active, de 2 s avant à 2 s après ; zone permise éclairée
 function edBarHTML(m,r,P,k){const L=edMarks(m);if(!k)return {h:'',R:null};let pn=k.pn;if(k.k==='sub'||k.k==='to')pn=k.pn+1; // entre deux points : le point suivant
@@ -3662,8 +3663,8 @@ function lineup4HTML(m,S){
     ${complete&&F4.n===2?`<h2>Positions ${d.srv==='G'?'au service':'en réception'}</h2>${courtHTML(m,{mode:'play',zones:d.zones,roles:S.roles,serving:d.srv,small:true})}`:''}
     <div class="sticky"><button class="btn big primary" data-act="startSet" ${complete?'':'disabled'}>${ui.edSet!=null?tr('Enregistrer la composition du set {N}').replace('{N}',n):'Commencer le set '+n}</button></div>`;
 }
-const SK={srv:'Service',rec:'Réception',def:'Défense',att:'Attaque',blk:'Bloc',pas:'Passe',rel:'Renvoi sans attaque',relay:'Relais de passe',rly:'Relais de passe'};
-const stSym=s=>s>0?'+':s<0?'−':'=',stCls=s=>s>0?'p':s<0?'m':'n',rlyT=r=>(r.rlyM||0)+(r.rlyN||0)+(r.rlyP||0),qDet=(P,N,M,a)=>P||N||M?` (+${P||0} =${N||0} ${a?'-':'−'}${M||0})`:'',relTxt=(r,a)=>(r.relN||0)+qDet(r.rqP,r.rqN,r.rqM,a),rlyTxt=(r,a)=>rlyT(r)+(r.rlyP||r.rlyM?qDet(r.rlyP,r.rlyN,r.rlyM,a):''),stLab=(k,s,q)=>k==='rel'?(q==='q'?'Renvoi direct '+stSym(s):'Renvoi sans attaque'):(k==='relay'||k==='rly')?(q==='q'?'Relais de passe '+stSym(s):'Relais de passe'):`${SK[k]} ${stSym(s)}`; /* V205 : relais / renvoi cotés (x[3] = 'q') */
+const SK={srv:'Service',rec:'Réception',def:'Défense',att:'Attaque',blk:'Bloc',pas:'Passe',rel:'Renvoi sans attaque',relay:'Touche relais',rly:'Relais de passe'};
+const stSym=s=>s>0?'+':s<0?'−':'=',stCls=s=>s>0?'p':s<0?'m':'n',rlyT=r=>(r.rlyM||0)+(r.rlyN||0)+(r.rlyP||0),qDet=(P,N,M,a)=>P||N||M?` (+${P||0} =${N||0} ${a?'-':'−'}${M||0})`:'',relTxt=(r,a)=>(r.relN||0)+qDet(r.rqP,r.rqN,r.rqM,a),rlyTxt=(r,a)=>rlyT(r)+(r.rlyP||r.rlyM?qDet(r.rlyP,r.rlyN,r.rlyM,a):''),stLab=(k,s,q)=>k==='rel'?(q==='q'?'Renvoi direct '+stSym(s):'Renvoi sans attaque'):k==='sav'?'Sauvetage':(k==='relay'||k==='rly')?(q==='s'?'Sauvetage':q==='q'?'Relais de passe '+stSym(s):'Relais de passe'):`${SK[k]} ${stSym(s)}`; /* V205 : relais / renvoi cotés (x[3] = 'q') */
 // Passe sur le terrain (rôle positionnel ; en 4-2, la passe avant)
 // 4x4 : si le passeur n'est pas désigné au bloc et fait la défense, le bloqueur du centre passe jusqu'à l'attaque ou au renvoi sans attaque
 function setterOn(S,st){if(!S.zones)return null;
@@ -3767,14 +3768,14 @@ function statPanel(m,S){
   const who=id=>id?`${pnum(m,id)} ${dname(m,id)}`:'non attribuée';
   const easy=store.prefs.easy||vstOn(),both=store.prefs.stBoth&&!vstOn(),pk=both&&ui.stPick;
   let h=`<div class="stp ${both?'both':''} ${pk?'pk':''}"><div class="sth"><b>Stats de l'échange (${S.serving==='G'?esc(T)+' au service':'en réception'})</b><small>facultatif : saisir puis valider le point</small></div>
-    ${ui.sgAsk?(()=>{const x=ui.sgAsk.x;return `<div class="stq n">${x[0]==='rly'?'Relais de passe':'Renvoi direct'} · ${esc(who(x[2]))}<br><b class="dfq">${tr('Note : −, = ou + ?')}</b></div><div class="diffr"><div class="dfcol">${[[1,'+ '+tr('réussi'),-1],[0,'= '+tr('neutre'),0],[-1,'− '+tr('raté'),1]].map(([v,l,c])=>`<button class="btn big dfb d${c}" data-act="sgSet" data-v="${v}">${l}</button>`).join('')}</div><div class="dfcol"><button class="btn big dfskip" data-act="sgSkip">${tr('Passer')}</button><button class="btn dfskip dfx" data-act="stCancel">${tr('Annuler')}</button></div></div>`;})():ui.diffAsk?(()=>{const q=ui.diffAsk,rec=q.k==='rec';return `<div class="stq ${stCls(q.x[1])}">${stLab(q.x[0],q.x[1],q.x[3])} · ${esc(who(q.x[2]))}<br><b class="dfq">${rec?'Service adverse':'Attaque adverse'} : facile, moyen ou difficile ?</b></div>
+    ${ui.sgAsk?(()=>{const x=ui.sgAsk.x;return `<div class="stq n">${x[0]==='rly'?tr('Touche relais'):'Renvoi direct'} · ${esc(who(x[2]))}<br><b class="dfq">${x[0]==='rly'?tr('Relais de passe −, = ou +, ou sauvetage ?'):tr('Note : −, = ou + ?')}</b></div><div class="diffr"><div class="dfcol">${[[1,'+ '+tr('réussi'),-1],[0,'= '+tr('neutre'),0],[-1,'− '+tr('raté'),1]].map(([v,l,c])=>`<button class="btn big dfb d${c}" data-act="sgSet" data-v="${v}">${x[0]==='rly'?tr('Relais')+' ':''}${l}</button>`).join('')}${x[0]==='rly'?`<button class="btn big dfb dsv" data-act="sgSet" data-v="s">${tr('Sauvetage')}</button>`:''}</div><div class="dfcol"><button class="btn big dfskip" data-act="sgSkip">${tr('Passer')}</button><button class="btn dfskip dfx" data-act="stCancel">${tr('Annuler')}</button></div></div>`;})():ui.diffAsk?(()=>{const q=ui.diffAsk,rec=q.k==='rec';return `<div class="stq ${stCls(q.x[1])}">${stLab(q.x[0],q.x[1],q.x[3])} · ${esc(who(q.x[2]))}<br><b class="dfq">${rec?'Service adverse':'Attaque adverse'} : facile, moyen ou difficile ?</b></div>
       <div class="diffr"><div class="dfcol">${[[-1,'Facile'],[0,'Moyen'],[1,'Difficile']].map(([v,l])=>`<button class="btn big dfb d${v}" data-act="diffSet" data-v="${v}">${l}</button>`).join('')}</div><div class="dfcol"><button class="btn big dfskip" data-act="diffSkip">${tr('Passer')}</button><button class="btn dfskip dfx" data-act="stCancel">${tr('Annuler')}</button></div></div>`;})():ui.stPick&&!store.prefs.stBoth?pickHTML(m,S,st,lp,sid,ui.stPick)
     :(both?'<div class="bact">':'')+(easy?(()=>{const [c0,c1]=stC01(m,lp,st),cats=m.free?['srv','rec','def','pas','att'].concat(BLK()?['blk']:[]):BLK()?[c0,c1,'att','blk']:[c0,c1,'att'];
       // Mode stats faciles : grille fixe 3 × 3 ; la colonne passe / service est attribuée automatiquement (nom affiché)
       const auto=k=>m.free?null:k==='srv'?lp.srv:k==='pas'?sid:null;
       const on=(k,sg)=>(!m.free&&(k==='srv'||k==='rec')&&st.some(x=>x[0]===k&&x[1]===sg))||(k==='pas'&&op>=0&&st[op][1]===sg)||(ui.stPick&&ui.stPick.k===k&&ui.stPick.s===sg);
       const eb=(k,sg)=>{const a=auto(k);return `<button class="ek ${stCls(sg)} ${a||(!m.free&&(k==='srv'||k==='pas'))?'au':''} ${on(k,sg)?'on':''} ${k==='pas'&&op>=0&&st[op][1]!==sg?'dim':''}" data-act="stCat" data-k="${k}" data-s="${sg}"><span class="es">${stSym(sg)}</span><span class="el">${stLab(k,sg)}</span>${(k==='srv'||k==='pas')&&a?`<span class="enm">${esc(pnum(m,a)+' '+dname(m,a))}</span>`:''}</button>`;};
-      const vso=vstOn(),bot=vso?`<button class="eb" data-act="stUndo" ${st.length||lastPt||m.ptStart!=null?'':'disabled'}>↶ ${tr('Revenir')}</button><button class="eb ed epa" data-act="stCat" data-k="relay" data-s="0">${tr('Relais passe')}</button><button class="eb ed" data-act="stCat" data-k="rel" data-s="0">${tr('Renvoi direct')}</button>`:`<button class="eb" data-act="stUndo" ${st.length||lastPt||m.ptStart!=null?'':'disabled'}>${both?(st.length||lastPt?'↶ '+undoLab(m,S,st,lastPt):'↶ Annuler'):'↶ Annuler<br>'+(m.free&&!st.length&&m.ptStart!=null?tr('Début du point'):undoLab(m,S,st,lastPt))}</button><button class="eb ed epa" data-act="stCat" data-k="relay" data-s="0">Relais<br>de passe</button><button class="eb ed" data-act="stCat" data-k="rel" data-s="0">Renvoi<br>sans attaque</button>`;
+      const vso=vstOn(),bot=vso?`<button class="eb" data-act="stUndo" ${st.length||lastPt||m.ptStart!=null?'':'disabled'}>↶ ${tr('Revenir')}</button><button class="eb ed epa" data-act="stCat" data-k="relay" data-s="0">${tr('Touche relais')}</button><button class="eb ed" data-act="stCat" data-k="rel" data-s="0">${tr('Renvoi direct')}</button>`:`<button class="eb" data-act="stUndo" ${st.length||lastPt||m.ptStart!=null?'':'disabled'}>${both?(st.length||lastPt?'↶ '+undoLab(m,S,st,lastPt):'↶ Annuler'):'↶ Annuler<br>'+(m.free&&!st.length&&m.ptStart!=null?tr('Début du point'):undoLab(m,S,st,lastPt))}</button><button class="eb ed epa" data-act="stCat" data-k="relay" data-s="0">Touche<br>relais</button><button class="eb ed" data-act="stCat" data-k="rel" data-s="0">Renvoi<br>sans attaque</button>`;
       const G=(cs,last,rows)=>`<div class="egrid ${rows?"efill ":""}${!m.free&&c1==='srv'?'srvfocus':''}" style="grid-template-columns:repeat(${cs.length},minmax(0,1fr))${rows?';grid-template-rows:'+rows:''}">${cs.map(k=>k==='srv'&&F4&&!F4.rot&&!m.free?`<button class="eh au srvh ehb" data-act="srv4" title="Changer le serveur">${SK[k]} ✎</button>`:`<span class="eh ${!m.free&&(k==='srv'||k==='pas')?'au':''} ${k==='srv'&&!m.free?'srvh':''}">${SK[k]}</span>`).join('')}${[-1,0,1].map(sg=>cs.map(k=>eb(k,sg)).join('')).join('')}${last?bot+(cs.length>3?'<span></span>'.repeat(cs.length-3):''):''}</div>`;
       // V189 : entraînement : toutes les actions tout le temps (téléphone : deux rangées de trois, tablette : une rangée)
       if(m.free){const br=`<div class="egrid" style="grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto">${bot}</div>`;if(vstTab())return G(cats,false,'auto repeat(3,minmax(0,1fr))')+br;
@@ -3883,8 +3884,8 @@ function sheetHTML(m,S){
       <div class="card" style="padding:4px">${present(m).map(p=>`<div class="prow"><span class="num ${rcls(S.roles[p.id])}">${p.n}</span><span class="who"><b>${esc(dname(m,p.id))}</b><small>${esc(ROLES[S.roles[p.id]]||'')}</small></span>${roleChips(m,S,p.id,p.postes||[])}</div>`).join('')}</div>`;
   }
   if(ui.sheet==='stEdit'&&ui.se){const se=ui.se,m2=sumMatch();if(!m2)return '';
-    const KS=[['srv','Service'],['rec','Réception'],['pas','Passe'],['att','Attaque'],['def','Défense']].concat(BLK()?[['blk','Bloc']]:[]).concat([['rel','Renvoi sans attaque'],['rly','Relais de passe']]);
-    const noSg=(se.k==='rel'||se.k==='rly')&&!seQ(se),after=`${stLab(se.k,noSg?0:se.sg,noSg?null:'q')}${se.pid?' · '+tag(m2,se.pid):''}`,before=se.orig?`${stLab(se.orig[0],se.orig[1],se.orig[3])}${se.orig[2]?' · '+tag(m2,se.orig[2]):''}`:'—';
+    const KS=[['srv','Service'],['rec','Réception'],['pas','Passe'],['att','Attaque'],['def','Défense']].concat(BLK()?[['blk','Bloc']]:[]).concat([['rel','Renvoi sans attaque'],['rly','Relais de passe'],['sav','Sauvetage']]);
+    const noSg=se.k==='sav'||(se.k==='rel'||se.k==='rly')&&!seQ(se),after=`${stLab(se.k,noSg?0:se.sg,noSg?null:'q')}${se.pid?' · '+tag(m2,se.pid):''}`,before=se.orig?`${stLab(se.orig[0],se.orig[1],se.orig[3])}${se.orig[2]?' · '+tag(m2,se.orig[2]):''}`:'—';
     return `<div class="sh"><h3>${se.mode==='edit'?'Modifier cette stat':'Ajouter une stat'}</h3>${close}</div>
       <p class="hint">${esc(sumCtx(m2,se.ei))}${se.mode==='add'?` · nouvelle stat en position ${se.pos+1}`:''}</p>
       <div class="secmp"><div><small>Avant</small>${esc(before)}</div><div class="after"><small>Après</small>${esc(after)}</div></div>
@@ -3900,7 +3901,7 @@ function sheetHTML(m,S){
   if(ui.sheet==='vstQuitQ'){const val=store.vst&&store.vst.mode==='val';
     return `<div class="sh"><h3>${val?tr('Quitter l’édition ?'):tr('Quitter la saisie ?')}</h3>${close}</div><p>${tr('Le match reste enregistré.')}</p>
       <div class="tools aceq"><button class="btn big primary" data-act="vstQuitYes">${tr('Quitter')}</button><button class="btn big" data-act="close">${tr('Annuler')}</button></div>`;}
-  if(ui.sheet==='fdQ'){const st=m.pend||[],L=st[st.length-1],K={def:'la défense',att:'l’attaque',blk:'le bloc'};
+  if(ui.sheet==='fdQ'){const st=m.pend||[],L=st[st.length-1],K={srv:'le service',rec:'la réception',def:'la défense',att:'l’attaque',blk:'le bloc'};
     return `<div class="sh"><h3>${tr('Faute directe ?')}</h3>${close}</div><p>${esc(tag(m,L&&L[2]))} : ${tr('{A} ratée a-t-elle donné le point à l’adversaire, sans action adverse ?').replace('{A}',tr(K[L&&L[0]]||'l’action'))}</p>
       <div class="tools aceq"><button class="btn big primary" data-act="fdAns" data-v="1">${tr('Oui')}</button><button class="btn big" data-act="fdAns" data-v="0">${tr('Non')}</button></div>`;}
   if(ui.sheet==='aceQ'){const st=(m.pend||[])[0];
@@ -4068,7 +4069,7 @@ function sheetHTML(m,S){
     else main=`<p class="hint warnc">${tr('Le clip n’a pas pu être créé.')}</p><div class="tools"><button class="btn primary" data-act="waGen">${tr('Réessayer')}</button><button class="btn" data-act="waSkip">${tr('Passer ce joueur')}</button></div>`;
     return `<div class="sh"><h3>💬 ${tr('Envoi des clips par WhatsApp')}</h3><button class="btn xbtn" data-act="waStop" aria-label="Fermer">✕</button></div><p class="hint">${esc(matchTitle(m))} · ${esc(W.what)}${W.i<L.length?' · '+tr('joueur {N} sur {T}').replace('{N}',W.i+1).replace('{T}',L.length):''}</p>
       ${main}<p class="hint xp">${waIOS()?tr('iPhone / iPad : choisissez WhatsApp puis la conversation du joueur dans la feuille de partage.'):tr('WhatsApp s’ouvre sur la conversation du joueur avec le clip : appuyez sur Envoyer, puis revenez dans VolleyCoach.')}</p>
-      <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:40vh;overflow:auto">${rows}</div>`;}
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:40vh;overflow:auto">${rows}</div><p class="hint xp">⚠ ${tr('Droit à l’image : ne partagez une vidéo qu’avec l’accord des personnes filmées (de leurs parents pour les mineurs).')}</p>`;}
   if(ui.sheet==='clipKeep'){const r=VID.pb&&vRec();if(!r){ui.sheet=null;return '';}const src=(store.vids||[]).find(x=>x.id===r.src),sm=src&&vcMatchFor(src),n=vRanges(r,r.dur).length;
     return `<div class="sh"><h3>🎬 ${tr('Garder ce clip ?')}</h3></div><p class="hint">${n>1?tr('{N} extraits').replace('{N}',n):tr('1 extrait')} · ${vMs(vRanges(r,r.dur).reduce((a,[x,y])=>a+y-x,0))}${sm?' · '+esc(matchTitle(sm)):''}. ${tr('Un clip gardé se retrouve dans Vidéo › Clips ; sinon il est effacé (vous pourrez le recréer depuis les stats).')}</p>
       <label class="fld">${tr('Nom du clip')}<input id="clipName" type="text" maxlength="80" value="${esc(r.name||'')}"></label>
@@ -4133,9 +4134,9 @@ function sheetHTML(m,S){
       <div class="vopt"><span>${tr('Montage')}</span><div class="seg"><button class="${q.whole?'':'on'}" data-act="vcWhole" data-v="0">${tr('Actions seules')}</button><button class="${q.whole?'on':''}" data-act="vcWhole" data-v="1">${tr('Points entiers')}</button></div></div>
       <p class="hint xp">${vmHint(q.whole)}</p>
       <p><b>${tr('{N} clips').replace('{N}',clips.length)} · ${vMs(dur)}</b></p>
-      ${!proFor(m)&&acts.length>VC_FREE?`<p class="hint warnc">${tr('Version gratuite : seules les {N} premières actions sont gardées ({T} retenues).').replace('{N}',VC_FREE).replace('{T}',acts.length)} <button class="linkbtn" data-act="pro">${tr('Tout voir avec Pro')}</button></p>`:''}
+      ${!proFor(m)&&vcFreeCut(acts).length<acts.length?`<p class="hint warnc">${tr('Version gratuite : une seule action de chaque type par joueur ({N} sur {T}).').replace('{N}',vcFreeCut(acts).length).replace('{T}',acts.length)} <button class="linkbtn" data-act="pro">${tr('Tout voir avec Pro')}</button></p>`:''}
       <button class="btn big primary" data-act="vcGo" ${clips.length?'':'disabled'}>${tr('Créer les clips')}</button>
-      ${vNative()&&!r.web?`<button class="btn big" style="margin-top:8px" data-act="waStart" ${clips.length?'':'disabled'}>💬 ${tr('Envoyer à chaque joueur (WhatsApp)')}${isPro()?'':' 🔒'}</button><p class="hint xp">${tr('Un clip par joueur coché, l’envoi sur WhatsApp à valider, puis le joueur suivant.')}</p>`:''}`;}
+      ${vNative()&&!r.web?`<button class="btn big" style="margin-top:8px" data-act="waStart" ${clips.length?'':'disabled'}>💬 ${tr('Envoyer à chaque joueur (WhatsApp)')}${isPro()?'':' 🔒'}</button><p class="hint xp">${tr('Un clip par joueur coché, l’envoi sur WhatsApp à valider, puis le joueur suivant.')}</p>`:''}<p class="hint xp">⚠ ${tr('Droit à l’image : ne partagez une vidéo qu’avec l’accord des personnes filmées (de leurs parents pour les mineurs).')}</p>`;}
   if(ui.sheet==='vsync'&&ui.vsync&&VID.pb){const q=ui.vsync,r=vcRec(q),m=vcMatch(q);if(!r||!m){ui.sheet=null;return '';}
     const L=[];let si=-1,g=0,a=0;m.ev.forEach((e,i)=>{if(e.t==='set'){si++;g=a=0;return;}if(e.t!=='pt')return;if(e.w==='G')g++;else a++;if(e.at!=null)L.push({i,si,g,a,at:e.at});});
     const est=vcTimeAt(r,VID.pb.pos)-(r.off||0)+2000;let near=null;L.forEach(x=>{if(!near||Math.abs(x.at-est)<Math.abs(near.at-est))near=x;});
@@ -4175,7 +4176,7 @@ function sheetHTML(m,S){
       <p><b>≈ ${vMs(est.dur)} · ${vMo(est.size)}</b>${X.free!=null?` <small class="hint">· ${tr('place libre : {N}').replace('{N}',vMo(X.free))}</small>`:''}</p>
       ${X.free!=null&&X.free<est.size*1.1+50e6?`<p class="warnc">${tr('Place insuffisante sur l’appareil pour cet export : libérez de la place ou choisissez une qualité plus basse.')}</p>`:''}
       ${pts?`<button class="btn big" data-act="vexpPrev" ${R.length?'':'disabled'} style="width:100%;margin-bottom:8px">▶ ${tr('Voir avant d’exporter')}</button>`:''}
-      <button class="btn big primary" data-act="vexpGo" ${R.length?'':'disabled'}>⇩ ${tr('Exporter')}</button>`;}
+      <button class="btn big primary" data-act="vexpGo" ${R.length?'':'disabled'}>⇩ ${tr('Exporter')}</button><p class="hint xp">⚠ ${tr('Droit à l’image : ne partagez une vidéo qu’avec l’accord des personnes filmées (de leurs parents pour les mineurs).')}</p>`;}
   // V198 : Éditer les stats : actions de la stat active (fiche ⋯)
   if(ui.sheet==='edMore'){const V=store.vst,m=store.cur,k=V&&vstEd()?edMarks(m).find(x=>x.key===V.ak):null;if(!k){ui.sheet=null;return '';}
     const T=short(m),opp=m.opp||tr('Adversaire'),e=m.ev[k.ei],ptk=k.k==='t0'||k.k==='at',ctx=k.k==='sub'||k.k==='to'?tr('Entre deux points'):tr('Point {N}').replace('{N}',k.pn);
@@ -4306,7 +4307,7 @@ function stats(m){
     return {id,n:p.n,name:dname(m,id),full:`${title(p.pre)} ${p.nom}`,role:S.roles[id],sets:arr,tot,pct:total?tot/total*100:0};}).sort((a,b)=>a.n-b.n);
   return {S,rows,teamSets,total,fx:fxStats(m,S,null)};
 }
-const FXK=['ftr_eN','ftr_hN','ftd_eN','ftd_hN','ftr_eS','ftr_hS','ftd_eS','ftd_hS',"hot_srvM", "hot_srvN", "hot_srvP", "hot_recM", "hot_recN", "hot_recP", "hot_defM", "hot_defN", "hot_defP", "hot_attM", "hot_attN", "hot_attP", "hot_blkM", "hot_blkN", "hot_blkP", "hot_fdN", "hot_n",'ftrN','ftrS','ftdN','ftdS','iprM','iprE','iprP','iprSM','iprSE','iprSP','ipdM','ipdE','ipdP','ipdSM','ipdSE','ipdSP','rlyN','rlyM','rlyP','rqM','rqN','rqP','ftN','ftS','blkM','blkN','blkP',...[1,2,3,4,5,6].flatMap(z=>['M','N','P'].flatMap(q=>['az'+z+q,'rz'+z+q,'dz'+z+q])),...['att','rec','def',...[1,2,3,4,5,6].flatMap(z=>['az'+z,'rz'+z,'dz'+z])].flatMap(p=>[p+'bqS',p+'bqN']), /* V212 : ballon reçu */'srvM','srvN','srvP','recM','recN','recP','defM','defN','defP','attM','attN','attP','relN','eatN','aceN','rfN','fdN','fd_srv','fd_def','fd_att','fd_blk','ipM','ipE','ipP','ipSM','ipSE','ipSP','iaM','iaE','iaP','iaSM','iaSE','iaSP','killN','killA'];
+const FXK=['ftr_eN','ftr_hN','ftd_eN','ftd_hN','ftr_eS','ftr_hS','ftd_eS','ftd_hS',"hot_srvM", "hot_srvN", "hot_srvP", "hot_recM", "hot_recN", "hot_recP", "hot_defM", "hot_defN", "hot_defP", "hot_attM", "hot_attN", "hot_attP", "hot_blkM", "hot_blkN", "hot_blkP", "hot_fdN", "hot_n",'ftrN','ftrS','ftdN','ftdS','iprM','iprE','iprP','iprSM','iprSE','iprSP','ipdM','ipdE','ipdP','ipdSM','ipdSE','ipdSP','rlyN','rlyM','rlyP','savN','rqM','rqN','rqP','ftN','ftS','blkM','blkN','blkP',...[1,2,3,4,5,6].flatMap(z=>['M','N','P'].flatMap(q=>['az'+z+q,'rz'+z+q,'dz'+z+q])),...['att','rec','def',...[1,2,3,4,5,6].flatMap(z=>['az'+z,'rz'+z,'dz'+z])].flatMap(p=>[p+'bqS',p+'bqN']), /* V212 : ballon reçu */'srvM','srvN','srvP','recM','recN','recP','defM','defN','defP','attM','attN','attP','relN','eatN','aceN','rfN','fdN','fd_srv','fd_rec','fd_def','fd_att','fd_blk','ipM','ipE','ipP','ipSM','ipSE','ipSP','iaM','iaE','iaP','iaSM','iaSE','iaSP','killN','killA'];
 function fxStats(m,S,set){CUR_LEVEL=levelOf(m);CUR_CAL=calibTot(m);CUR_COV=S&&S.cov?(set==null?S.cov:(S.covSet&&S.covSet[set])||S.cov):null;
   const sets=set==null?[...Array(Math.max(5,S.sets.length)).keys()]:[set];
   const sum=id=>{const o={};FXK.forEach(k=>o[k]=0);const a=S.fx[id];if(a)sets.forEach(i=>FXK.forEach(k=>o[k]+=(a[i]&&a[i][k])||0));o.M=o.srvM+o.recM+o.defM+o.attM;o.P=o.srvP+o.recP+o.defP+o.attP;return o;};
@@ -4491,7 +4492,7 @@ function pfCats(M,SS,set,r,f,me,team,pc,line){const T=teamTot(f),x=stdStats(r),e
   return `<div class="pcats">${[
     cat('ov',tr("Vue d'ensemble"),all?{t:Math.round(all.v*100)+' %',c:sbCls(all,ta).slice(2)}:null,radarSVG(me,team)+rateBars(r,f)),
     pc?cat('pas',tr('Passe'),pt&&pt.n?{t:passPct(pt)+' %',c:'n'}:null,pc):'',
-    me.att?cat('att',tr('Attaque'),pe('att'),G([x.A&&[tr('Kill'),pc1(x.kill)],x.A&&[tr('Erreurs att.'),pc1(x.attErr)],x.A&&[tr('Efficacité att.'),x.attEff==null?'–':(x.attEff>0?'+':'')+Math.round(x.attEff*100)+' %'],[tr('Kills confirmés'),r.killN||0],[tr('Renvois sans attaque'),relTxt(r)]].concat(rlyT(r)?[[tr('Relais de passe'),rlyTxt(r)]]:[]))+((ex||!proFor(M)||!ah)&&pz('att')?`<div class="sbars">${pz('att')}</div>`:'')+ah):'',
+    me.att?cat('att',tr('Attaque'),pe('att'),G([x.A&&[tr('Kill'),pc1(x.kill)],x.A&&[tr('Erreurs att.'),pc1(x.attErr)],x.A&&[tr('Efficacité att.'),x.attEff==null?'–':(x.attEff>0?'+':'')+Math.round(x.attEff*100)+' %'],[tr('Kills confirmés'),r.killN||0],[tr('Renvois sans attaque'),relTxt(r)]].concat(rlyT(r)?[[tr('Relais de passe'),rlyTxt(r)]]:[]).concat(r.savN?[[tr('Sauvetages'),r.savN]]:[]))+((ex||!proFor(M)||!ah)&&pz('att')?`<div class="sbars">${pz('att')}</div>`:'')+ah):'',
     me.rec?cat('rec',tr('Réception'),pe('rec'),G([x.Rc&&[tr('Réception +'),pc1(x.recPos)],[tr('Fautes de réception'),r.rfN||0]])+(pz('rec')?`<div class="sbars">${pz('rec')}</div>`:'')):'',
     me.srv?cat('srv',tr('Service'),pe('srv'),G([[tr('Aces'),r.aceN||0],x.Sv&&[tr('Aces / fautes'),`${x.aces} / ${x.srvErr}`]])):'',
     me.def?cat('def',tr('Défense'),pe('def'),pz('def')?`<div class="sbars">${pz('def')}</div>`:`<p class="hint">${tr('Pas de détail par poste.')}</p>`):'',
@@ -4605,7 +4606,7 @@ function median(a){const b=a.slice().sort((x,y)=>x-y),n=b.length;return n?(n%2?b
 function rankData(m,S,set,k){const f=fxStats(m,S,set),T=teamTot(f),tot=set==null?S.sets.reduce((a,x)=>a+x.rallies,0):(S.sets[set]?S.sets[set].rallies:0);
   const pctOf=id=>{const a=S.played[id]||[];const pl=set==null?a.reduce((x,y)=>x+(y||0),0):(a[set]||0);return tot?pl/tot*100:0;};
   const ea=o=>{const n=(o.attP||0)+(o.attN||0)+(o.attM||0)+(o.relN||0);return n?{v:(o.eatN||0)/n,n,c:o.eatN||0}:null;};
-  const fd=o=>{const n=['srv','def','att','blk'].reduce((a,q)=>a+(o[q+'M']||0)+(o[q+'N']||0)+(o[q+'P']||0),0);return n?{v:(o.fdN||0)/n,n,c:o.fdN||0}:null;};
+  const fd=o=>{const n=['srv','rec','def','att','blk'].reduce((a,q)=>a+(o[q+'M']||0)+(o[q+'N']||0)+(o[q+'P']||0),0);return n?{v:(o.fdN||0)/n,n,c:o.fdN||0}:null;};
   const fa=o=>vaOk(vaRole(o));
   const val=o=>k==='hot'?hotEff(o):k==='ea'?ea(o):k==='fd'?fd(o):k==='fa'?(()=>{const x=fa(o);return x?{v:x.v/100,n:x.n,lab:vaLab(o)}:null;})():radEff(o)[k];
   const team=k==='hot'?hotEff(T):k==='ea'?ea(T):k==='fd'?fd(T):k==='fa'?vaAll(T):radEff(T)[k];
@@ -4655,11 +4656,9 @@ function settingsHTML(){const P=store.prefs,SEC={},sec=(id,title,inner)=>{SEC[id
       <label class="chk sw"><input type="checkbox" role="switch" data-pref="blk" ${P.blk?'checked':''}> Statistique Bloc</label>
       <hr class="sep">${D('Difficulté du ballon adverse',`<p class="hint">Après avoir choisi le joueur d'une réception ou d'une défense, une question de plus : service ou attaque adverse facile, moyen ou difficile. La valeur ajoutée de la première touche en tient compte (un ballon difficile est moins pénalisant, un ballon facile moins valorisé). Un appui de plus par première touche : à réserver aux saisies à deux ou aux statisticiens entraînés. « Passer » = ballon moyen.</p>`)}
       <label class="chk sw"><input type="checkbox" role="switch" data-pref="oppDiff" ${P.oppDiff?'checked':''}> Difficulté du ballon adverse</label>
-      <hr class="sep">${D('Cotation du relais de passe',`<p class="hint">Après avoir choisi le joueur d'un relais de passe, une question de plus : relais −, = ou +. Pour l'attaquant qui suit, le relais compte comme une passe de cette note (sans cotation : passe −). Le détail apparaît dans les fiches et les PDF.</p>`)}
-      <label class="chk sw"><input type="checkbox" role="switch" data-pref="rlyQ" ${P.rlyQ?'checked':''}> Cotation du relais de passe</label>
       <hr class="sep">${D('Cotation du renvoi direct',`<p class="hint">Après avoir choisi le joueur d'un renvoi direct (renvoi sans attaque), une question de plus : renvoi −, = ou +. Le renvoi compte alors comme une attaque de cette note (sans cotation : attaque −, sauf sur une passe −). Le détail apparaît dans les fiches et les PDF.</p>`)}
       <label class="chk sw"><input type="checkbox" role="switch" data-pref="relQ" ${P.relQ?'checked':''}> Cotation du renvoi direct</label>
-      <hr class="sep">${D('Faute directe ?',`<p class="hint">Point perdu juste après une défense, une attaque ou un bloc − : une question de plus, « Faute directe ? », comme « Kill ? » sur un point gagné. Oui : l'erreur a donné le point à l'adversaire, elle compte dans les fautes directes. Non : le point revient à l'action adverse, elle n'y compte pas. Sans l'option, ces actions comptent toujours comme fautes directes. Le service − compte toujours.</p>`)}
+      <hr class="sep">${D('Faute directe ?',`<p class="hint">Point perdu juste après une réception, une défense, une attaque ou un bloc − : une question de plus, « Faute directe ? », comme « Kill ? » sur un point gagné. Oui : l'erreur a donné le point à l'adversaire, elle compte dans les fautes directes. Non : le point revient à l'action adverse, elle n'y compte pas. Sans l'option, ces actions comptent toujours comme fautes directes. Le service − compte toujours. En saisie sur vidéo, la question est toujours posée, service compris.</p>`)}
       <label class="chk sw"><input type="checkbox" role="switch" data-pref="fdQ" ${P.fdQ?'checked':''}> Question « Faute directe ? »</label>`)
       +card('Calibrer les attentes sur les matchs de la saison',`<label class="chk sw"><input type="checkbox" role="switch" data-pref="calib" ${P.calib?'checked':''}> Calibrer par défaut</label>`,'',`<p class="hint xp">Réglage général ; chaque saison peut garder son propre choix (menu Saisons).${tipB('calib')}</p>`)
 )}
@@ -4802,7 +4801,7 @@ function exportPlayer(M,set,pid,k){const SS=replay(M),f=fxStats(M,SS,set),r=f.ro
     units.forEach(u=>{const m=u.m,S=replay(m),T=short(m),opp=m.opp||'Adversaire';let si=-1,g=0,a=0,np=0;
       m.ev.forEach((ev,idx)=>{if(ev.t==='set'){si++;g=0;a=0;np=0;return;}if(ev.t!=='pt')return;np++;if(ev.w==='G')g++;else if(ev.w==='A')a++;if(!M.season&&set!=null&&si!==set)return;
         (ev.st||[]).forEach((x,j)=>{if(x[2]!==pid)return;const z=S.zAt&&S.zAt[idx]?S.zAt[idx][j]:null;
-          rows.push((M.season?[u.lab]:[]).concat([si+1,np,m.free?'':`${g}-${a}`,SK[x[0]]||x[0],x[0]==='rel'?'':x[1]>0?'+':x[1]<0?'-':'=',z?'Poste '+z:'',hm(x[5]),ev.w==='G'?T:ev.w==='A'?opp:'']));});});});
+          rows.push((M.season?[u.lab]:[]).concat([si+1,np,m.free?'':`${g}-${a}`,x[0]==='rly'&&x[3]==='s'?'Sauvetage':SK[x[0]]||x[0],x[0]==='rel'||x[3]==='s'?'':x[1]>0?'+':x[1]<0?'-':'=',z?'Poste '+z:'',hm(x[5]),ev.w==='G'?T:ev.w==='A'?opp:'']));});});});
     if(rows.length<2){toast(tr('Aucune action notée pour ce joueur'),'warn');return;}
     const csv='﻿'+rows.map(q=>q.map(v=>{const t=String(v==null?'':v);return /[;"\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;}).join(';')).join('\r\n');
     saveFile(base+'.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));return;}
@@ -4832,7 +4831,7 @@ function exportPlayer(M,set,pid,k){const SS=replay(M),f=fxStats(M,SS,set),r=f.ro
   y+=3;
   // chiffres clés
   const all=radEffAll(r),va=vaRole(r),h=hotEff(r),K=[['Efficacité globale',all?pc(all.v):'-'],x.A&&['Kill',pc(x.kill)],x.A&&['Erreurs att.',pc(x.attErr)],x.A&&['Efficacité att.',x.attEff==null?'-':(x.attEff>0?'+':'')+Math.round(x.attEff*100)+' %'],
-    x.Rc&&['Réception +',pc(x.recPos)],['Aces',String(r.aceN||0)],['Kills',String(r.killN||0)],['Fautes de réception',String(r.rfN||0)],['Renvois sans attaque',relTxt(r)],rlyT(r)&&['Relais de passe',rlyTxt(r)],BLK()&&['Points de bloc',String(x.blkP||0)],['Valeur ajoutée',facTxt(va)],['Fin de set',h?pc(h.v)+' ('+h.n+')':'-']].filter(Boolean);
+    x.Rc&&['Réception +',pc(x.recPos)],['Aces',String(r.aceN||0)],['Kills',String(r.killN||0)],['Fautes de réception',String(r.rfN||0)],['Renvois sans attaque',relTxt(r)],rlyT(r)&&['Relais de passe',rlyTxt(r)],r.savN&&['Sauvetages',String(r.savN)],BLK()&&['Points de bloc',String(x.blkP||0)],['Valeur ajoutée',facTxt(va)],['Fin de set',h?pc(h.v)+' ('+h.n+')':'-']].filter(Boolean);
   H("Vue d'ensemble");
   K.forEach((q,i)=>{const c=i%3,X=14+c*61;if(c===0)need(12);doc.setFillColor(246,248,251);doc.roundedRect(X,y-4,58,10.5,1.5,1.5,'F');T(trP(q[0]),X+3,y,7.5,false,GREY);T(q[1],X+3,y+4.8,11,true);if(c===2||i===K.length-1)y+=13;});
   y+=1;
@@ -4944,7 +4943,7 @@ const TIPS={
  pas:['Passe',"Réussite de passe : qualité de la passe elle-même (− = 0, = = 1, + = 2), quel que soit le résultat de l'attaque. Ce que l'attaque a fait de la passe se lit dans le diagramme des zones."],
  fautes:['Fautes',"Part des actions ratées (−) parmi toutes les actions notées du joueur : service, réception, défense et attaque."],
  ea:["Erreurs d'attaque","Attaques ratées alors que la passe était bonne (+ ou =), et ballons renvoyés sans attaquer sur une passe + ou =, sauf s'ils font le point (un kill n'est jamais une erreur). Un renvoi n'est pas compté comme une attaque. Ne compte que ce qui dépend de l'attaquant : une mauvaise passe n'est pas reprochée. Différent des fautes directes, qui ne regardent que la dernière action de l'échange."],
- fd:['Fautes directes',"Fautes qui donnent immédiatement le point à l'adversaire : service, défense, attaque ou bloc ratés en dernière action de l'échange, quelle que soit la passe (avec l'option « Faute directe ? », seulement ceux confirmés). Une attaque ratée sur bonne passe compte aussi dans les erreurs d'attaque."],
+ fd:['Fautes directes',"Fautes qui donnent immédiatement le point à l'adversaire : service, réception, défense, attaque ou bloc ratés en dernière action de l'échange, quelle que soit la passe (avec l'option « Faute directe ? », seulement ceux confirmés). Une attaque ratée sur bonne passe compte aussi dans les erreurs d'attaque."],
  vagrp:['Réception et défense regroupées',"Les réceptions et les défenses (1re touche : elles ne font pas suite à une passe ni à une réception / défense) sont détaillées séparément à partir de 5 actions chacune. En dessous, elles sont regroupées sur une ligne « Récep./déf. »."],
  oppd:['Difficulté du ballon adverse',"Option de saisie : la qualité du service ou de l'attaque adverse est notée avec la première touche. L'attente d'un ballon facile est relevée, celle d'un ballon difficile abaissée ; un ballon non noté compte comme moyen."],
  cov:['Complétude de la saisie',"Part des points où au moins une action a été notée. En dessous de 80 %, les statistiques décrivent une partie du match seulement ; en dessous de 50 %, la valeur ajoutée du passeur n'est plus affichée."],
@@ -4958,6 +4957,7 @@ const TIPS={
  rf:['Fautes de réception',"Réceptions ratées qui donnent directement le point à l'adversaire."],
  sheet:['Feuille de match',"Cochez les joueurs présents (14 au maximum). Les boutons à droite changent le poste pour ce match ; le changement s'applique tout de suite au terrain."],
  extra:['Hors feuille',"Jusqu'à deux noms saisis à la main, hors effectif. Ils jouent normalement mais n'ont pas de temps de jeu dans les statistiques."],
+ sav:['Sauvetages',"Touches relais notées « Sauvetage » : ballon rattrapé in extremis pour le garder en jeu. Comptés à part, sans note ni valeur ajoutée ; pour l'attaquant qui suit, comme une passe −."],
  rly:['Relais de passe',"Passes faites par un autre joueur que le passeur, par exemple quand le passeur a joué la première touche. Elles sont comptées à part, sans valeur ajoutée. Pour l'attaquant, un relais compte comme une passe − : le ballon arrive toujours de façon inattendue."],
  rel:['Renvois sans attaque',"Ballons renvoyés chez l'adversaire sans attaquer (balle facile). Ils ne comptent pas comme des attaques (efficacité, nombre d'attaques) ; ce sont des erreurs d'attaque sur une passe + ou =, sauf kill."],
  toile:['Toile et barres',"La toile montre le profil du joueur sur les 4 compétences : plus elle est grande, plus il est efficace. Le pointillé est la moyenne de l'équipe. Dans les barres : vert = efficacité, rouge = fautes, trait foncé = niveau de l'équipe. Un chiffre vert ou rouge est nettement au-dessus ou en dessous de l'équipe. Un joueur en gris a trop peu de ballons pour juger."],
@@ -5055,7 +5055,7 @@ function methodHTML(close){const C=STAT_CFG,E=C.EXPECT,w=o=>Object.entries(o).ma
   const tab=L=>`${LEVELS.find(x=>x[0]===L)[1]} : passe ${E[L].ip.map(v=>Math.round(v*50)+' %').join(' / ')}, attaque ${E[L].ia.map(v=>Math.round(v*50)+' %').join(' / ')}, 1re touche ${Math.round(E[L].ft*50)} %, bloc ${Math.round(E[L].blk*50)} %`;
   return `<div class="sh"><h3>Méthode de calcul</h3>${close}</div><div class="legal">
     <p><b>Notes et efficacité.</b> Chaque action est notée − (0), = (1) ou + (2). L'efficacité d'une compétence = points obtenus / points maximum, sur 100 : 100 % si tout est +, 50 % si tout est neutre.</p>
-    <p><b>Fautes.</b> Part des actions − parmi toutes les actions notées. <b>Erreurs d'attaque :</b> attaques − ou renvois sans attaque quand la passe était + ou =. <b>Fautes directes :</b> service, défense, attaque ou bloc − en dernière action de l'échange.</p>
+    <p><b>Fautes.</b> Part des actions − parmi toutes les actions notées. <b>Erreurs d'attaque :</b> attaques − ou renvois sans attaque quand la passe était + ou =. <b>Fautes directes :</b> service, réception, défense, attaque ou bloc − en dernière action de l'échange.</p>
     <p><b>Valeur ajoutée.</b> Pour chaque ballon dont la touche précédente est notée, écart entre la note obtenue et la note attendue pour un ballon de cette qualité, en points d'efficacité (×50), moyenné par ballon. Composantes pondérées par poste : passeur ${w(C.VA_W.Pa)} ; libéro ${w(C.VA_W.L)} ; R4 ${w(C.VA_W.R4)} ; pointu ${w(C.VA_W.Pu)} ; centre ${w(C.VA_W.C)}. Affichée à partir de ${C.VA_MIN} ballons ; réception et défense détaillées séparément dès ${C.VA_SPLIT} actions chacune. Pour le passeur, elle n'est pas affichée si moins de ${Math.round(C.COV_MIN*100)} % des passes ont une première touche notée. Un relais de passe compte comme une passe − pour l'attaquant.</p>
     <p><b>Notes attendues</b> (ballon reçu − / = / +) : ${tab('J')} ; ${tab('R')} ; ${tab('N')}. Avec la calibration de saison, ces valeurs sont mélangées aux moyennes observées de la saison (poids de la table : ${C.CALIB_K} ballons).</p>
     <p><b>Classements.</b> Ligne Équipe = médiane des joueurs classés (hors grisés). Un joueur est grisé sous ${C.LOW_MIN} actions, ou quand son intervalle de confiance à ${Math.round((1-2*(1-0.95))*100)} % (Wilson) recouvre la médiane, jamais au-delà de ${C.LOW_OK} actions. Vert / rouge : intervalle entièrement au-dessus / en dessous de la médiane.</p>
@@ -5070,7 +5070,7 @@ const PRO_CMP=[['Saisie du match : score, rotations, positions et stats',1],['R�
   ['Stats du passeur, d’un R4 et d’un central',1],['Stats de tous les joueurs et classements complets',0],['Zones de réception et de défense, analyse des rotations',0],
   ['Stats de saison et progression',0],['Exports PDF et CSV des statistiques',0],['Partage d’un match ou d’une équipe (.vbcs)',0],['Fusion des saisies faites à deux',0],
   ['Coaching : rotations, réception, défense, temps mort',1],['Analyse du passeur par poste de réception','Poste 6'],['Attaque par poste (heatmap)',0],
-  ['Vidéo en différé et ralenti','5 min / jour'],['Clips joueur','5 actions'],['Enregistrement vidéo et mode Match',0],['Montage d’un match et export vidéo',0]];
+  ['Vidéo en différé et ralenti','5 min / jour'],['Clips joueur','1 action par type'],['Enregistrement vidéo et mode Match',0],['Montage d’un match et export vidéo',0]];
 function proCmpHTML(){const y='<span class="cy" aria-label="Oui">✓</span>',n='<span class="cn" aria-label="Non">✕</span>';
   return `<table class="pcmp"><thead><tr><th></th><th>Gratuit</th><th>Pro</th></tr></thead><tbody>${PRO_CMP.map(([t,f])=>`<tr><td>${t}</td><td>${typeof f==='string'?`<small class="cpart">${f}</small>`:f?y:n}</td><td>${y}</td></tr>`).join('')}</tbody></table><p class="hint">Pro : pass saison, pass mi-saison ou abonnement mensuel, mêmes fonctions.</p>`;}
 function proSheetHTML(close){const L=store.lic,act=L&&L.plan&&L.plan!=='free'&&(!L.until||L.until>=today()),O=passOffers(),any=O.some(o=>o.on);
@@ -5147,7 +5147,7 @@ function statCols(m,S){
       ${ex?'<div class="hint" style="margin:6px 0">Hors feuille : pas de temps de jeu</div>':`<div class="barcell" style="margin:8px 0 2px"><span class="track"><i style="width:${pct.toFixed(1)}%"></i></span><b>${pct.toFixed(0)} %</b></div><small class="hint">${pl} / ${tot} points joués</small>`}
       ${radarSVG(radEff(r),teamR)}
       ${rateBars(r,f)}
-      <div class="relx">Aces${tipB('aces')} : <b>${r.aceN||0}</b> · Kills${tipB('kills')} : <b>${r.killN||0}</b> · Fautes de récep.${tipB('rf')} : <b style="color:${r.rfN?'var(--pu)':'inherit'}">${r.rfN||0}</b><br>Renvois sans attaque${tipB('rel')} : <b>${relTxt(r)}</b>${rlyT(r)?` · Relais de passe${tipB('rly')} : <b>${rlyTxt(r)}</b>`:''}</div>
+      <div class="relx">Aces${tipB('aces')} : <b>${r.aceN||0}</b> · Kills${tipB('kills')} : <b>${r.killN||0}</b> · Fautes de récep.${tipB('rf')} : <b style="color:${r.rfN?'var(--pu)':'inherit'}">${r.rfN||0}</b><br>Renvois sans attaque${tipB('rel')} : <b>${relTxt(r)}</b>${rlyT(r)?` · Relais de passe${tipB('rly')} : <b>${rlyTxt(r)}</b>`:''}${r.savN?` · Sauvetages${tipB('sav')} : <b>${r.savN}</b>`:''}</div>
       ${set==null&&!ex?cardProgHTML(m,S,r.id):''}
       </div>`;};
   const isLow=r=>{const pl=played(r.id),pct=tot?pl/tot*100:0;return !isExtra(r.id)&&lowSample(r,pct);};
@@ -5183,7 +5183,7 @@ function statCols(m,S){
       ${Object.entries(passAgg(S,set)).filter(([sid])=>!FREE||FREE.has(sid)).map(([sid,P])=>vl('p','@pass:'+sid,`<span class="num r-Pa">${pnum(m,sid)}</span><span class="vlt">${tr('Fiche de poste')} · ${tr('Passe')} <small>${esc(dname(m,sid))}</small></span>`,passCard(m,sid,P,pspAgg(S,set,sid),impAgg(S,set,sid,'ip'),false,S,set))).join('')}
       ${FREE?'<p class="hint freeh">Version gratuite : stats du passeur, d’un R4 et d’un central (les plus utilisés à leur poste).</p>':''}${sortSel}${pList}</div>`;}
   return svw+seg+`<div class="card" style="margin-bottom:12px"><b>Équipe${set==null?'':S.season?' — '+esc(S.sets[set].label)+' ('+fmtDate(S.sets[set].date)+')':' — set '+(set+1)}</b>${covBadge(CUR_COV)}
-      <div class="hint" style="margin-top:4px">${tot} points disputés · services ${f.tot.srvM+f.tot.srvN+f.tot.srvP} (${f.tot.srvN} neutres) · réceptions ${f.tot.recM+f.tot.recN+f.tot.recP} (${f.tot.recN} neutres) · fautes ${f.tot.M} · positifs ${f.tot.P}${f.tot.relN?` · renvois sans attaque ${relTxt(f.tot)}`:''}${rlyT(teamTot(f))?` · relais de passe ${rlyTxt(teamTot(f))}`:''} · aces ${f.tot.aceN||0} · fautes de réception ${f.tot.rfN||0}${f.eq.M||f.eq.P?` (dont non attribuées : ${f.eq.M} fautes, ${f.eq.P} positifs)`:''} · points adverses sur une faute de notre équipe : ${f.oppF} sur ${f.opp}${f.opp?` (${Math.round(f.oppF/f.opp*100)} %)`:''}</div></div>
+      <div class="hint" style="margin-top:4px">${tot} points disputés · services ${f.tot.srvM+f.tot.srvN+f.tot.srvP} (${f.tot.srvN} neutres) · réceptions ${f.tot.recM+f.tot.recN+f.tot.recP} (${f.tot.recN} neutres) · fautes ${f.tot.M} · positifs ${f.tot.P}${f.tot.relN?` · renvois sans attaque ${relTxt(f.tot)}`:''}${rlyT(teamTot(f))?` · relais de passe ${rlyTxt(teamTot(f))}`:''}${teamTot(f).savN?` · sauvetages ${teamTot(f).savN}`:''} · aces ${f.tot.aceN||0} · fautes de réception ${f.tot.rfN||0}${f.eq.M||f.eq.P?` (dont non attribuées : ${f.eq.M} fautes, ${f.eq.P} positifs)`:''} · points adverses sur une faute de notre équipe : ${f.oppF} sur ${f.opp}${f.opp?` (${Math.round(f.oppF/f.opp*100)} %)`:''}</div></div>
     ${Object.entries(passAgg(S,set)).filter(([sid])=>!FREE||FREE.has(sid)).map(([sid,P])=>passCard(m,sid,P,pspAgg(S,set,sid),impAgg(S,set,sid,'ip'),false,S,set)).join('')}
     <div class="radleg"><svg viewBox="0 0 30 10" width="30" height="10"><line x1="1" y1="5" x2="29" y2="5" stroke="var(--ink)" stroke-width="2.4"/></svg> joueur
       <svg viewBox="0 0 30 10" width="30" height="10"><line x1="1" y1="5" x2="29" y2="5" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3"/></svg> moyenne de l'équipe
@@ -5446,14 +5446,15 @@ function exportPDF(m,o){const PID=o&&o.pid; // V199 : o.pid = PDF d'un seul joue
   // V199 : colonne de droite de la page d'un joueur : par poste (réception, défense, attaque selon la place réelle), détail - / = / +, axes d'amélioration
   const playerSide=(r,x,y,W)=>{const LB={srv:'Service',rec:'Réception',def:'Défense',att:'Attaque',blk:'Bloc'},TT=teamTot(fx);
     const H=t=>{T(t,x,y,8.5,true,INK2);doc.setDrawColor(...INK2);doc.setLineWidth(0.4);doc.line(x,y+1.6,x+W,y+1.6);y+=6.5;};
-    const ks=(BLK()?['srv','rec','def','att','blk']:['srv','rec','def','att']).filter(k=>(r[k+'M']||0)+(r[k+'N']||0)+(r[k+'P']||0)>0);
+    const ks=['srv','rec','def','att','blk'].filter(k=>(r[k+'M']||0)+(r[k+'N']||0)+(r[k+'P']||0)>0); /* V214 : bloc dès qu'il y en a (sinon ses fautes directes manquaient au détail du total) */
     // V212 : camemberts (anneaux) : ratées, neutres, réussies ; total au centre — V212 : en tête de colonne, libellé parlant hors de l'appli (était « Détail - / = / + »)
     if(ks.length){H('Qualité des actions');const n=ks.length,cw=W/n,R=Math.min(9,cw/2-2),cy=y+R;
       ks.forEach((k,i)=>{const M=r[k+'M']||0,N=r[k+'N']||0,P=r[k+'P']||0,t=M+N+P,cx=x+cw*(i+.5);let a=-Math.PI/2;
         [[M,[215,38,61]],[N,[184,194,207]],[P,[35,146,74]]].forEach(([v,cc])=>{if(!v)return;const b=a+v/t*Math.PI*2,st=Math.max(2,Math.ceil((b-a)/0.08));doc.setFillColor(...cc);doc.setDrawColor(...cc);doc.setLineWidth(0.25); /* contour de la couleur : pas de jointures blanches */
           for(let j=0;j<st;j++){const u=a+(b-a)*j/st,w=a+(b-a)*(j+1)/st;doc.triangle(cx,cy,cx+R*Math.cos(u),cy+R*Math.sin(u),cx+R*Math.cos(w),cy+R*Math.sin(w),'FD');}a=b;});
         doc.setFillColor(255,255,255);doc.circle(cx,cy,R*.45,'F');T(String(t),cx,cy+1.2,7.6,true,[0,0,0],'center');
-        T(LB[k],cx,cy+R+4,7.4,true,[40,40,40],'center');T(`${M} / ${N} / ${P}`,cx,cy+R+7.4,6.6,false,[90,90,90],'center');});
+        T(LB[k],cx,cy+R+4,7.4,true,[40,40,40],'center');
+        /* V214 : ratées / neutres / réussies aux couleurs du camembert (même ordre que la légende) */doc.setFont('helvetica','bold');doc.setFontSize(7);const PP=[[String(M),[215,38,61]],[' · ',[150,150,150]],[String(N),[110,120,135]],[' · ',[150,150,150]],[String(P),[35,146,74]]],tw=PP.reduce((a,[t])=>a+doc.getTextWidth(t),0);let px=cx-tw/2;PP.forEach(([t,cc])=>{T(t,px,cy+R+7.6,7,true,cc);px+=doc.getTextWidth(t);});});
       y=cy+R+11;const lg=[['ratées',[215,38,61]],['neutres',[184,194,207]],['réussies',[35,146,74]]];let lx=x+W/2-27;
       lg.forEach(([l,cc])=>{doc.setFillColor(...cc);doc.rect(lx,y-2.2,2.4,2.4,'F');T(l,lx+3.4,y,6.4,false,[90,90,90]);lx+=20;});y+=6;}
     const PZ=['att','rec','def'].map(k=>({k,L:posZones(r,k),tz:posZones(TT,k)})).filter(o=>o.L.length);
@@ -5466,9 +5467,9 @@ function exportPDF(m,o){const PID=o&&o.pid; // V199 : o.pid = PDF d'un seul joue
       T('Nb',x+W-24,y,6.6,false,[120,120,120],'right');T('% actions',x+W-1,y,6.6,false,[120,120,120],'right');y+=4;
       const head=(l,n)=>{doc.setFillColor(236,240,245);doc.rect(x,y-3.3,W,4.6,'F');T(l,x+1.5,y,7.8,true);T(String(n),x+W-24,y,7.8,true,[0,0,0],'right');T('100 %',x+W-1,y,7.8,true,[0,0,0],'right');y+=4.6;};
       const sub=(l,v,n,c)=>{T(l,x+5,y,7.4,false,[50,50,50]);T(String(v),x+W-24,y,7.4,false,c||[50,50,50],'right');T(pc(v,n),x+W-1,y,7.4,false,c||[50,50,50],'right');y+=4;};
-      const SUB={srv:[['Aces',r.aceN||0,GREEN],['Fautes directes',r.fd_srv||0,RD]],rec:[['Fautes de réception',r.rfN||0,RD]],att:[['Kills',r.killN||0,GREEN],['Fautes directes',r.fd_att||0,RD],['Renvois sans attaque',r.relN||0]],def:[['Fautes directes',r.fd_def||0,RD]],blk:[['Points de bloc',r.blkP||0,GREEN],['Fautes directes',r.fd_blk||0,RD]]};
-      ks.forEach(k=>{const n=nn(k);head(LB[k],n);(SUB[k]||[]).forEach(([l,v,c])=>sub(l,v,n,c));});
-      const all=ks.reduce((a,k)=>a+nn(k),0);doc.setDrawColor(...INK2);doc.setLineWidth(0.4);doc.line(x,y-2.6,x+W,y-2.6);y+=1;
+      const SUB={srv:[['Aces',r.aceN||0,GREEN],['Fautes directes',r.fd_srv||0,RD]],rec:[['Fautes directes',r.fd_rec||0,RD]],att:[['Attaques',nn('att')],['Renvois sans attaque',r.relN||0],['Kills',r.killN||0,GREEN],['Fautes directes',r.fd_att||0,RD]],def:[['Fautes directes',r.fd_def||0,RD]],blk:[['Points de bloc',r.blkP||0,GREEN],['Fautes directes',r.fd_blk||0,RD]]};
+      /* V214 : attaque = attaques + renvois sans attaque (kills et fautes portent sur les deux) */const nt=k=>nn(k)+(k==='att'?r.relN||0:0);ks.forEach(k=>{const n=nt(k);head(LB[k],n);(SUB[k]||[]).forEach(([l,v,c])=>sub(l,v,n,c));});
+      const all=ks.reduce((a,k)=>a+nt(k),0);doc.setDrawColor(...INK2);doc.setLineWidth(0.4);doc.line(x,y-2.6,x+W,y-2.6);y+=1;
       T('Total fautes directes',x+1.5,y,7.8,true);T(String(r.fdN||0),x+W-24,y,7.8,true,RD,'right');T(pc(r.fdN||0,all),x+W-1,y,7.8,true,RD,'right');y+=3.6;
       T('% actions : part des actions du geste (total : de toutes les actions)',x,y,6.2,false,[130,130,130]);y+=5;}
     y+=3;H("Axes d'amélioration");const ax=axesHTML(r,fx,S,null),L=[...ax.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(q=>q[1].replace(/<b>([\s\S]*?)<\/b>\s*<span[^>]*>([\s\S]*?)<\/span>\s*<small[^>]*>([\s\S]*?)<\/small>/,(_,l,v,t)=>l+' : '+v+' ('+t+')').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim());
@@ -5506,7 +5507,7 @@ function exportPDF(m,o){const PID=o&&o.pid; // V199 : o.pid = PDF d'un seul joue
   doc.text("Classement par efficacité, puis par nombre d'actions. Efficacité = points / maximum, avec action + = 2 points, = = 1 point, - = 0. Service non noté = neutre ; réceptions non notées non comptées.",14,y,{maxWidth:182});y+=8;
   // Erreurs d'attaque : (attaque − ou renvoi sans attaque sur passe + ou =) / (attaques + renvois), hors passe ; bas = bien
   const eaV=o=>{const n=(o.attP||0)+(o.attN||0)+(o.attM||0)+(o.relN||0);return {p:o.eatN||0,t:n,n};};
-  const fdV=o=>{const n=['srv','def','att','blk'].reduce((a,q)=>a+(o[q+'M']||0)+(o[q+'N']||0)+(o[q+'P']||0),0);return {p:o.fdN||0,t:n,n};};
+  const fdV=o=>{const n=['srv','rec','def','att','blk'].reduce((a,q)=>a+(o[q+'M']||0)+(o[q+'N']||0)+(o[q+'P']||0),0);return {p:o.fdN||0,t:n,n};};
   const rankTable=(x0,y0,title,k)=>{
     const low=k==='ea'||k==='fd',V=k==='fd'?fdV:eaV,val=r=>low?V(r):ind(r)[k],bv=low?V(teamTot(fx)):base[k];
     const L=fx.rows.filter(r=>k!=='ea'||r.role!=='Pa').map(r=>({r,v:val(r)})).filter(q=>q.v.t>0);
@@ -5544,7 +5545,7 @@ function exportPDF(m,o){const PID=o&&o.pid; // V199 : o.pid = PDF d'un seul joue
   if(BLK()){let yb2=y3;if(yb2+rkH(4)>290){doc.addPage();yb2=16;}y3=rankTable(14,yb2,'Bloc',4)+9;if(y3+Math.max(rkH('ea'),rkH(0))+14>290){doc.addPage();y3=16;}}
   const yEA=Math.max(rankTable(14,y3,"Erreurs d'attaque",'ea'),rankTable(108,y3,'Fautes directes','fd'));
   doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(110);let yN=yEA+5;if(yN+14>292){doc.addPage();yN=16;}
-  doc.splitTextToSize("Erreurs d'attaque : attaque - ou renvoi sans attaque sur une passe + ou = (passe non notée = neutre), rapportées aux attaques et renvois individuels. Fautes directes : service, défense ou attaque - suivi aussitôt du point adverse, rapportées aux services, défenses et attaques. Classements du taux le plus bas au plus élevé : vert = 10 points sous l'équipe, rouge = 10 points au-dessus. En gris : moins de 5 actions ou moins de 5 % des actions de l'équipe (service : 5 actions minimum).",182).forEach((l,i)=>doc.text(l,14,yN+i*3.4));doc.setTextColor(0);
+  doc.splitTextToSize("Erreurs d'attaque : attaque - ou renvoi sans attaque sur une passe + ou = (passe non notée = neutre), rapportées aux attaques et renvois individuels. Fautes directes : service, réception, défense, attaque ou bloc - suivi aussitôt du point adverse, rapportées à ces actions. Classements du taux le plus bas au plus élevé : vert = 10 points sous l'équipe, rouge = 10 points au-dessus. En gris : moins de 5 actions ou moins de 5 % des actions de l'équipe (service : 5 actions minimum).",182).forEach((l,i)=>doc.text(l,14,yN+i*3.4));doc.setTextColor(0);
   // Valeur ajoutée : passe pour le poste de passe, attaque pour les autres ; barre centrée sur 0 (±40 pts)
   {const vaR=r=>vaOk(vaRole(r)),TvA=vaAll(teamTot(fx));
     const L=fx.rows.filter(r=>!isExtra(r.id)).map(r=>({r,v:vaR(r)})).filter(q=>q.v&&q.v.n).sort((a,b)=>b.v.v-a.v.v||b.v.n-a.v.n);const okL=L.filter(q=>!(q.v.n<=LOW_OK&&(q.v.n<5||(TvA&&TvA.n&&q.v.n/TvA.n<0.05)))),Tv=L.length?{v:Math.round(median((okL.length?okL:L).map(q=>q.v.v))),n:TvA?TvA.n:0}:null;
@@ -5672,12 +5673,12 @@ const A={
       const sp=m.free?null:setterOn(S,m.pend||[]);if(!m.free&&(sp||!F4||F4.n!==2)){addStat(['pas',sg,sp||'']);return 1;}} // 2x2 sans touche avant la passe : choix du joueur
     ui.stPick=(ui.stPick&&ui.stPick.k===k&&ui.stPick.s===sg)?null:{k,s:sg};},
   stP(d){if(!ui.stPick)return;const x=ui.stPick.k==='relay'?['rly',0,d.id||'']:[ui.stPick.k,ui.stPick.s,d.id||''];const k=ui.stPick.k;ui.stPick=null;
-    if((k==='relay'&&store.prefs.rlyQ)||(k==='rel'&&store.prefs.relQ)){ui.sgAsk={x};render();return 1;} // V205 : relais / renvoi cotés
+    if(k==='relay'||(k==='rel'&&store.prefs.relQ)){ui.sgAsk={x};render();return 1;} // V205 : relais / renvoi cotés ; V214 : touche relais toujours demandée (relais + / = / − ou sauvetage)
     if(store.prefs.oppDiff&&(k==='rec'||k==='def')&&d.id){ui.diffAsk={k,x};render();return 1;}addStat(x);return 1;},
   diffSet(d){const q=ui.diffAsk;ui.diffAsk=null;if(!q)return;const x=q.x.slice();while(x.length<4)x.push(null);x[4]=+d.v;addStat(x);return 1;},
   diffSkip(){const q=ui.diffAsk;ui.diffAsk=null;if(q)addStat(q.x);return 1;},
   stCancel(){ui.stPick=null;ui.sgAsk=null;ui.diffAsk=null;},
-  sgSet(d){const q=ui.sgAsk;ui.sgAsk=null;if(!q)return;const x=q.x.slice();x[1]=+d.v;x[3]='q';addStat(x);return 1;},
+  sgSet(d){const q=ui.sgAsk;ui.sgAsk=null;if(!q)return;const x=q.x.slice();if(d.v==='s'){x[1]=0;x[3]='s';}else{x[1]=+d.v;x[3]='q';}addStat(x);return 1;},
   sgSkip(){const q=ui.sgAsk;ui.sgAsk=null;if(q)addStat(q.x);return 1;},
   // 2x2 : le ballon a franchi le filet, les deux joueurs peuvent de nouveau toucher (partage 50/50)
   fr2(){const m=store.cur,st=m.pend||[];if(!st.length)return;m.fr2=st[st.length-1][5];save();},
@@ -5781,7 +5782,7 @@ const A={
     if(d.w==='G'&&d.ace==null&&st.length===1&&st[0][0]==='srv'&&st[0][1]>=0&&st[0][2]){ui.aceQ=true;ui.sheet='aceQ';render();return 1;}
     // V201 : « Kill ? » : attaque + ou renvoi sans attaque, dernière stat de l'échange, point gagné
     if(d.w==='G'&&d.kill==null&&d.ace==null&&killCand(st)){ui.sheet='killQ';render();return 1;}
-    if(d.w==='A'&&d.fd==null&&store.prefs.fdQ&&fdCand(st)){ui.sheet='fdQ';render();return 1;} // V212 : option « Faute directe ? »
+    if(d.w==='A'&&d.fd==null&&(vstOn()||store.prefs.fdQ)&&fdCand(st,vstOn())){ui.sheet='fdQ';render();return 1;} // V212 : option « Faute directe ? » ; V214 : toujours en saisie sur vidéo, toutes les actions −
     m.pend=[];const w=d.w||null,ev=st.length?{t:'pt',w,st}:{t:'pt',w};if(m.ptStart!=null){ev.t0=m.ptStart;delete m.ptStart;}if(d.ace!=null)ev.ace=+d.ace;if(d.kill!=null)ev.kill=+d.kill;if(d.fd!=null)ev.fd=+d.fd;dispatch(ev);tacFlush(m);
     // saisie sur un film : vitesse d'après-point ; fin de set (V185) : vidéo arrêtée, composition du set suivant
     if(vstOn()){vstAfterPt();if(replay(m).phase==='between'){const P=vstPb();if(P)P.play=false;A.compose();render();}}return 1;},
@@ -5813,17 +5814,17 @@ const A={
   role(d){const m=store.cur,S=replay(m);if(S.sets.length===0){m.roles[d.id]=d.r;save();}else if(S.roles[d.id]!==d.r){dispatch({t:'role',p:d.id,r:d.r});return 1;}},
   // Modification des stats après le match : la fiche remplace ou ajoute une action de l'échange ; l'action porte la marque « modifiée » (7e champ)
   stEdit(d){const m=sumMatch();if(!m)return;const ei=+d.ei,si=+d.si,ev=m.ev[ei];if(!ev||ev.t!=='pt')return;ui.confirm=null;
-    if(si>=0&&ev.st&&ev.st[si]){const x=ev.st[si];ui.se={ei,si,mode:'edit',k:x[0],sg:x[1]||0,pid:x[2]||'',dif:x[4]==null?null:x[4],orig:x.slice()};}
+    if(si>=0&&ev.st&&ev.st[si]){const x=ev.st[si];ui.se={ei,si,mode:'edit',k:x[0]==='rly'&&x[3]==='s'?'sav':x[0],sg:x[1]||0,pid:x[2]||'',dif:x[4]==null?null:x[4],orig:x.slice()};}
     else ui.se={ei,si:-1,mode:'add',pos:(ev.st||[]).length,k:'att',sg:0,pid:'',dif:null,orig:null};
     ui.sheet='stEdit';},
-  seK(d){const se=ui.se;se.k=d.k;if(d.k==='rel'||d.k==='rly')se.sg=0;if(d.k!=='rec'&&d.k!=='def')se.dif=null;},
+  seK(d){const se=ui.se;se.k=d.k;if(d.k==='rel'||d.k==='sav')se.sg=0;if(d.k!=='rec'&&d.k!=='def')se.dif=null;},
   seS(d){ui.se.sg=+d.v;}, seP(d){ui.se.pid=d.id||'';}, seD(d){ui.se.dif=d.v===''?null:+d.v;},
   seIns(d){const se=ui.se;ui.se={ei:se.ei,si:-1,mode:'add',pos:se.si+(+d.v),k:'att',sg:0,pid:'',dif:null,orig:null};ui.confirm=null;},
   stEditOk(){const m=sumMatch(),se=ui.se;if(!m||!se)return;const ev=m.ev[se.ei];ev.st=ev.st||[];
     // horodatage : conservé en modification ; intercalé entre les voisines en ajout (ordre gardé par la fusion de deux saisies)
     const p=ev.st[se.pos-1],n=ev.st[se.pos],pt=p&&p[5],nt=n&&n[5];
     const t=se.mode==='edit'?(se.orig[5]!=null?se.orig[5]:null):pt!=null&&nt!=null?(pt+nt)/2:pt!=null?pt+1:nt!=null?nt-1:(ev.at||Date.now());
-    const rq=se.k==='rel'||se.k==='rly',x=[se.k,rq&&!seQ(se)?0:se.sg,se.pid||'',rq?(seQ(se)?'q':null):se.mode==='edit'&&se.orig[3]!=='q'?(se.orig[3]||null):null,se.dif==null?null:se.dif,t,1];
+    const sv=se.k==='sav',rq=se.k==='rel'||se.k==='rly',x=[sv?'rly':se.k,sv||rq&&!seQ(se)?0:se.sg,se.pid||'',sv?'s':rq?(seQ(se)?'q':null):se.mode==='edit'&&se.orig[3]!=='q'?(se.orig[3]||null):null,se.dif==null?null:se.dif,t,1];
     if(se.mode==='edit')ev.st[se.si]=x;else ev.st.splice(se.pos,0,x);
     CAL_CACHE={k:null,v:null};save();ui.sheet=null;ui.se=null;toast(se.mode==='edit'?'Stat modifiée':'Stat ajoutée','ok');},
   stEditDel(){if(ui.confirm!=='sedel'){ui.confirm='sedel';return 'keep';}const m=sumMatch(),se=ui.se;if(!m||!se||se.mode!=='edit')return;const ev=m.ev[se.ei];
@@ -6538,7 +6539,8 @@ function freeFlush(m){const st=m.pend||[];if(!st.length)return;const L=st[st.len
 function freeCount(m){return m.ev.reduce((a,e)=>a+(e.t==='pt'?(e.st||[]).length:0),0)+(m.pend||[]).length;}
 // V201 : candidate au kill : dernière stat = attaque + ou renvoi sans attaque (non raté), avec un joueur
 // V212 : candidate à la question « Faute directe ? » (option fdQ) : dernière stat = défense, attaque ou bloc −, avec un joueur (le service − est toujours direct)
-function fdCand(st){const L=st&&st[st.length-1];return !!(L&&L[2]&&L[1]<0&&['def','att','blk'].includes(L[0]));}
+// V214 : réception − aussi ; service − seulement si all (saisie sur vidéo, édition)
+function fdCand(st,all){const L=st&&st[st.length-1];return !!(L&&L[2]&&L[1]<0&&(all?['srv','rec','def','att','blk']:['rec','def','att','blk']).includes(L[0]));}
 function killCand(st){const L=st&&st[st.length-1];return !!(L&&L[2]&&((L[0]==='att'&&L[1]>0)||(L[0]==='rel'&&!(L[1]<0))));}
 function addStat(x){const m=store.cur,V=store.vst;
   // validation sur un film (V185) : la stat s'intercale avant celle proposée, datée de l'image ; la lecture reprend
