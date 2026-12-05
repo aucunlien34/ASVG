@@ -657,7 +657,10 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 .docth img{width:100%;height:100%;object-fit:cover}.docth b{font-size:20px;letter-spacing:.06em;color:#C0392B}
 .docnm{font-size:13px;font-weight:700;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.doct small{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .docbig{display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--surface2);overflow:hidden;min-height:120px}
-.docbig img{max-width:100%;max-height:62vh;object-fit:contain}.docbig iframe{width:100%;height:62vh;border:0;background:#fff}
+.docbig img{max-width:100%;max-height:62vh;object-fit:contain;cursor:zoom-in}
+.docpg{flex-direction:column;justify-content:flex-start;gap:8px;padding:8px;max-height:66vh;overflow:auto;-webkit-overflow-scrolling:touch}.docpg img{width:100%;max-height:none;box-shadow:0 1px 4px rgba(0,0,0,.25)}.docpg .hint{padding:24px;text-align:center}
+.docbig.zoom{display:block;max-height:70vh;overflow:auto;-webkit-overflow-scrolling:touch}.docbig.zoom img{width:240%;max-width:none;max-height:none;cursor:zoom-out}.docpg.zoom{display:flex;align-items:flex-start}
+.docth.ok b{display:none}
 .docpdf{flex-direction:column;gap:4px;padding:24px}.docpdf b{font-size:30px;letter-spacing:.06em;color:#C0392B}.docpdf small{color:var(--muted)}
 .docth.miss::after,.docbig.miss::after{content:'Fichier absent sur cet appareil';font-size:11px;color:var(--muted);text-align:center;padding:6px}.docth.miss b,.docbig.miss b{display:none}
 .dblk h3{margin:0 0 8px;font-size:20px}.strow{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid rgba(20,36,61,.1)}.strow:last-of-type{border-bottom:0} /* V208 : Réglages › Données */
@@ -1053,7 +1056,7 @@ body.lrnfull .vnav{display:none}body.lrnfull #app{display:block;max-width:none;p
 /* ============ DONNÉES ============ */
 const APPID='volleycoach',KEY=APPID+'-v1';
 const CODE='2627';
-const APP_VERSION='V215';
+const APP_VERSION='V216';
 const LOGO='';
 const ROLES={Pa:'Passe',Pu:'Pointe',R4:'R4',C:'Centre',L:'Libéro'};
 const ROLE_ORDER=['Pa','Pu','R4','C','L'];
@@ -4039,10 +4042,10 @@ function sheetHTML(m,S){
       <input id="oppIn" type="text" maxlength="40" placeholder="${esc(tr('Nom de l’adversaire'))}" style="width:100%">
       <div class="tools" style="margin-top:10px"><button class="btn primary" data-act="oppOk">${tr('Enregistrer')}</button><button class="btn" data-act="close">${tr('Plus tard')}</button></div>`;}
   // V215 : Réglages › Données › Ranger les matchs : doublons possibles (fusion, suppression) et matchs vides ou très courts
-  if(ui.sheet==='docView'){const t=activeTeam(),d=((t&&t.docs)||[]).find(x=>x.id===ui.docId);if(!d){ui.sheet=null;return '';}const img=docImg(d),big=img||DOC_INLINE();
+  if(ui.sheet==='docView'){const t=activeTeam(),d=((t&&t.docs)||[]).find(x=>x.id===ui.docId);if(!d){ui.sheet=null;return '';}const img=docImg(d),z=ui.docZoom?' zoom':'';
     return `<div class="sh"><h3>${esc(d.name)}</h3>${close}</div>
-      ${big?`<div class="docbig">${img?`<img data-doc="${d.id}" alt="${esc(d.name)}">`:`<iframe data-doc="${d.id}" title="${esc(d.name)}"></iframe>`}</div>`:`<div class="docbig docpdf"><b>PDF</b><small>${vMo(d.size||0)}</small></div>`}
-      <div class="tools" style="margin-top:10px;flex-direction:column;align-items:stretch">${img||(NATIVE&&window.Capacitor.getPlatform()==='ios')?'':`<button class="btn primary big" data-act="docExt" data-id="${d.id}" data-how="open">📄 ${tr('Ouvrir le PDF')}</button>`}<button class="btn" data-act="docExt" data-id="${d.id}" data-how="share">⤴ ${tr('Partager')}</button></div>
+      ${img?`<div class="docbig${z}"><img data-doc="${d.id}" data-act="docZoom" alt="${esc(d.name)}"${DOC.urls[d.id]?` src="${DOC.urls[d.id]}"`:''}></div>`:`<div class="docbig docpg${z}"${DOC.pgU[d.id]?'':` data-pdf="${d.id}"`}>${DOC.pgU[d.id]?docPgHTML(DOC.pgU[d.id]):`<p class="hint">${tr('Ouverture du PDF…')}</p>`}</div>`}<p class="hint" style="margin-top:6px">${tr(ui.docZoom?'Touchez le document pour revenir à la taille normale.':'Touchez le document pour l’agrandir.')}</p>
+      <div class="tools" style="margin-top:6px;flex-direction:column;align-items:stretch"><button class="btn" data-act="docExt" data-id="${d.id}">⤴ ${tr('Partager')}</button></div>
       <label class="f" style="margin-top:12px">${tr('Nom du document')}<input data-docname="${d.id}" maxlength="60" value="${esc(d.name)}"></label>
       <label class="f" style="margin-top:10px">${tr('Concerne')}<select data-docpid="${d.id}"><option value="">${tr('Toute l’équipe')}</option>${store.roster.slice().sort((a,b)=>a.n-b.n).map(p=>`<option value="${p.id}" ${d.pid===p.id?'selected':''}>${p.n} · ${esc(title(p.pre))} ${esc(p.nom)}</option>`).join('')}</select></label>
       <p class="hint">${tr('Ajouté le {N}').replace('{N}',esc(fmtDate(new Date(d.t||Date.now()).toISOString().slice(0,10))))} · ${vMo(d.size||0)}</p>
@@ -5315,47 +5318,71 @@ let SHARE=false;
 /* ============ V215 : DOCUMENTS D'ÉQUIPE (licences, certificats médicaux, autorisations…) ============ */
 // Fichiers rangés à part (trop lourds pour les données) : dossier docs/ de l'appli (natif) ou IndexedDB (navigateur) ;
 // l'équipe ne garde que la liste {id,name,type,size,t,pid}. Jamais inclus dans les partages ni les sauvegardes .vbcs (champs d'équipe choisis un par un).
-const DOC={urls:{}};
+const DOC={urls:{},th:{},thU:{},pg:{},pgU:{}};
 const docNative=()=>NATIVE&&!!CAP().Filesystem;
 const docImg=d=>/^image\//.test(d.type||'');
-const DOC_INLINE=()=>!NATIVE||window.Capacitor.getPlatform()==='ios'; // PDF affiché dans l'appli (WKWebView, navigateur) ; Android : lecteur du téléphone
+const docExtn=d=>docImg(d)?(/png/.test(d.type)?'.png':/webp/.test(d.type)?'.webp':'.jpg'):'.pdf';
+// V215 b : fichier enregistré AVEC son extension (sans elle, iOS affichait le PDF comme du texte) ; anciens fichiers renommés à la première lecture
+const docPath=d=>d.f||('docs/'+d.id);
 function docFind(id){for(const t of store.teams||[]){const d=(t.docs||[]).find(x=>x.id===id);if(d)return d;}return null;}
 function docDb(){return DOC.db||(DOC.db=new Promise((res,rej)=>{const q=indexedDB.open('vc-docs',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);}));}
 function docIdb(mode,fn){return docDb().then(db=>new Promise((res,rej)=>{const tx=db.transaction('f',mode),r=fn(tx.objectStore('f'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error);}));}
-async function docPut(id,blob){if(docNative())await CAP().Filesystem.writeFile({path:'docs/'+id,data:await b64Of(blob),directory:'DATA',recursive:true});else await docIdb('readwrite',s=>s.put(blob,id));}
-async function docUrl(id){if(DOC.urls[id])return DOC.urls[id];let u;
-  if(docNative()){const F=CAP().Filesystem;await F.stat({path:'docs/'+id,directory:'DATA'});u=vUrl((await F.getUri({path:'docs/'+id,directory:'DATA'})).uri);}
+async function docPut(d,blob){if(docNative())await CAP().Filesystem.writeFile({path:docPath(d),data:await b64Of(blob),directory:'DATA',recursive:true});else await docIdb('readwrite',s=>s.put(blob,d.id));}
+async function docUrl(id){if(DOC.urls[id])return DOC.urls[id];const d=docFind(id);if(!d)throw new Error('absent');let u;
+  if(docNative()){const F=CAP().Filesystem;
+    if(!d.f){const to='docs/'+d.id+docExtn(d);try{await F.rename({from:'docs/'+d.id,to,directory:'DATA',toDirectory:'DATA'});d.f=to;save();}catch(e){}}
+    await F.stat({path:docPath(d),directory:'DATA'});u=vUrl((await F.getUri({path:docPath(d),directory:'DATA'})).uri);}
   else{const b=await docIdb('readonly',s=>s.get(id));if(!b)throw new Error('absent');u=URL.createObjectURL(b);}
   return DOC.urls[id]=u;}
-function docDrop(ids){ids.forEach(id=>{const u=DOC.urls[id];if(u&&u.startsWith('blob:'))try{URL.revokeObjectURL(u);}catch(e){}delete DOC.urls[id];
-  if(docNative())CAP().Filesystem.deleteFile({path:'docs/'+id,directory:'DATA'}).catch(()=>{});else docIdb('readwrite',s=>s.delete(id)).catch(()=>{});});}
-// images et PDF affichés après le rendu (adresse lue de façon asynchrone, gardée en mémoire)
-function docFill(){document.querySelectorAll('[data-doc]').forEach(el=>{const id=el.dataset.doc;if(el._d===id)return;el._d=id;
-  docUrl(id).then(u=>{el.src=u;}).catch(()=>{const b=el.closest('.docth,.docbig');if(b)b.classList.add('miss');el.remove();});});}
+function docDrop(L){L.forEach(d=>{const id=d.id,rv=u=>{if(u&&String(u).startsWith('blob:'))try{URL.revokeObjectURL(u);}catch(e){}};rv(DOC.urls[id]);rv(DOC.thU[id]);(DOC.pgU[id]||[]).forEach(rv);
+  delete DOC.urls[id];delete DOC.th[id];delete DOC.thU[id];delete DOC.pg[id];delete DOC.pgU[id];
+  if(docNative())CAP().Filesystem.deleteFile({path:docPath(d),directory:'DATA'}).catch(()=>{});else docIdb('readwrite',s=>s.delete(id)).catch(()=>{});});}
+// Lecture des PDF dans l'appli (pdf.js, chargé à la première ouverture) : pages dessinées en images.
+// Plus de passage par une autre appli (Android proposait des applis sans rapport, VolleyCoach comprise).
+const PDFJS='pdfjs/';
+function pdfLib(){return DOC.lib||(DOC.lib=new Promise((res,rej)=>{if(window.pdfjsLib){window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';return res(window.pdfjsLib);}
+  const s=document.createElement('script');s.src=PDFJS+'pdf.min.js';s.onload=()=>{const L=window.pdfjsLib;if(!L){DOC.lib=null;return rej(new Error('pdfjs'));}L.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';res(L);};
+  s.onerror=()=>{DOC.lib=null;s.remove();rej(new Error('pdfjs'));};document.head.appendChild(s);}));}
+async function pdfPages(id,maxW,limit){const L=await pdfLib(),buf=await (await fetch(await docUrl(id))).arrayBuffer();
+  const pdf=await L.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise,out=[];
+  try{for(let i=1;i<=Math.min(pdf.numPages,limit);i++){const p=await pdf.getPage(i),v0=p.getViewport({scale:1}),v=p.getViewport({scale:Math.min(4,maxW/v0.width)}),c=document.createElement('canvas');
+      c.width=Math.round(v.width);c.height=Math.round(v.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await p.render({canvasContext:g,viewport:v}).promise;
+      out.push(await new Promise((r,j)=>c.toBlob(b=>b?r(URL.createObjectURL(b)):j(new Error('image')),'image/jpeg',0.9)));c.width=c.height=0;}}
+  finally{try{pdf.destroy();}catch(e){}}
+  return out;}
+const docThumb=id=>DOC.th[id]||(DOC.th[id]=pdfPages(id,280,1).then(r=>DOC.thU[id]=r[0]).catch(e=>{delete DOC.th[id];throw e;}));
+const docPagesP=id=>DOC.pg[id]||(DOC.pg[id]=pdfPages(id,1600,30).then(r=>DOC.pgU[id]=r).catch(e=>{delete DOC.pg[id];throw e;}));
+const docPgHTML=L=>L.map(u=>`<img src="${u}" alt="" data-act="docZoom">`).join('');
+// aperçus remplis après le rendu (adresses lues de façon asynchrone, gardées en mémoire : pas de clignotement aux rendus suivants)
+function docFill(){
+  document.querySelectorAll('[data-doc]').forEach(el=>{const id=el.dataset.doc;if(el._d===id)return;el._d=id;if(DOC.urls[id]&&el.src===DOC.urls[id])return;
+    docUrl(id).then(u=>{el.src=u;}).catch(()=>{const b=el.closest('.docth,.docbig');if(b)b.classList.add('miss');el.remove();});});
+  document.querySelectorAll('[data-pdft]').forEach(el=>{const id=el.dataset.pdft;if(el._d===id||DOC.thU[id])return;el._d=id;
+    docThumb(id).then(u=>{if(!el.isConnected)return;el.src=u;el.hidden=false;el.parentNode.classList.add('ok');}).catch(()=>{});});
+  document.querySelectorAll('[data-pdf]').forEach(el=>{const id=el.dataset.pdf;if(el._d===id||DOC.pgU[id])return;el._d=id;
+    docPagesP(id).then(L=>{if(el.isConnected)el.innerHTML=docPgHTML(L);}).catch(()=>{if(el.isConnected){el.classList.add('fail');el.innerHTML=`<p class="hint">${tr('Aperçu impossible pour ce PDF : utilisez Partager pour l’ouvrir dans une autre appli.')}</p>`;}});});}
 // photo de plus de 1,2 Mo : ramenée à 2400 px de côté (licence toujours lisible, 5 à 10 fois moins de place)
 function docShrink(f){return new Promise(res=>{if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size<1.2e6)return res(f);const u=URL.createObjectURL(f),im=new Image();
   im.onload=()=>{try{const k=Math.min(1,2400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b&&b.size<f.size?b:f),'image/jpeg',0.86);}catch(e){res(f);}};
   im.onerror=()=>{URL.revokeObjectURL(u);res(f);};im.src=u;});}
-const docExtn=d=>docImg(d)?(/png/.test(d.type)?'.png':/webp/.test(d.type)?'.webp':'.jpg'):'.pdf';
 async function docAddFiles(F){const t=activeTeam();if(!t||!F.length)return;let n=0;const bad=[];
   for(const f of F){const pdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);
     if(!f.size||!(pdf||/^image\//.test(f.type))){bad.push(f.name);continue;}if(f.size>30e6){toast(tr('« {N} » dépasse 30 Mo : non ajouté').replace('{N}',f.name),'warn');continue;}
-    try{const b=pdf?f:await docShrink(f),id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await docPut(id,b);
-      (t.docs=t.docs||[]).push({id,name:(f.name||'').replace(/\.[^.]+$/,'').slice(0,60)||tr('Document'),type:pdf?'application/pdf':(b.type||f.type),size:b.size,t:Date.now()});n++;}
+    try{const b=pdf?f:await docShrink(f),id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),d={id,name:(f.name||'').replace(/\.pdf$/i,'').replace(/\.[^.]{1,5}$/,'').slice(0,60)||tr('Document'),type:pdf?'application/pdf':(b.type||f.type),size:b.size,t:Date.now()};
+      if(docNative())d.f='docs/'+id+docExtn(d);await docPut(d,b);(t.docs=t.docs||[]).push(d);n++;}
     catch(e){bad.push(f.name);}}
   save();if(bad.length)toast(tr('{N} fichier(s) non ajouté(s) : photo ou PDF seulement').replace('{N}',bad.length),'warn');
   if(n)toast(n>1?tr('{N} documents ajoutés').replace('{N}',n):tr('Document ajouté'),'ok');render();}
-// Ouvrir (Android : lecteur PDF du téléphone) ou partager (copie au bon nom dans le cache, puis menu de partage)
-async function docExt(id,how){const d=docFind(id);if(!d)return;
-  try{if(docNative()){const P=CAP();
-      if(how==='open'&&window.Capacitor.getPlatform()==='android'&&P.SaveAs&&P.SaveAs.view){const u=(await P.Filesystem.getUri({path:'docs/'+id,directory:'DATA'})).uri;try{await P.SaveAs.view({path:u,mime:d.type||'application/pdf'});return;}catch(e){if(!e||e.code!=='NO_APP')throw e;toast(tr('Aucune appli pour lire les PDF : choisissez où l’envoyer'),'warn');}}
-      const c=await P.Filesystem.copy({from:'docs/'+id,directory:'DATA',to:slug(d.name||'document')+docExtn(d),toDirectory:'CACHE'});await P.Share.share({title:d.name,files:[c.uri],dialogTitle:tr('Partager')});}
+// Partager (WhatsApp, mail, Fichiers, Acrobat…) : copie au bon nom dans le cache, puis menu de partage
+async function docExt(id){const d=docFind(id);if(!d)return;
+  try{if(docNative()){const P=CAP();await docUrl(id);const c=await P.Filesystem.copy({from:docPath(d),directory:'DATA',to:(slug(d.name||'document')||'document')+docExtn(d),toDirectory:'CACHE'});await P.Share.share({title:d.name,files:[c.uri],dialogTitle:tr('Partager')});}
     else window.open(await docUrl(id),'_blank');}
-  catch(e){if(!/cancel|annul/i.test(String(e&&(e.message||e.code)||e)))toast(tr('Impossible d’ouvrir ce document'),'warn');}}
+  catch(e){if(!/cancel|annul/i.test(String(e&&(e.message||e.code)||e)))toast(tr('Impossible de partager ce document'),'warn');}}
 function docsHTML(t){const L=t.docs||[],who=id=>{const p=store.roster.find(x=>x.id===id);return p?`${p.n} · ${title(p.pre)} ${p.nom}`:'';};
+  const th=d=>docImg(d)?`<img data-doc="${d.id}" alt=""${DOC.urls[d.id]?` src="${DOC.urls[d.id]}"`:''}>`:DOC.thU[d.id]?`<img src="${DOC.thU[d.id]}" alt="">`:`<img data-pdft="${d.id}" alt="" hidden><b>PDF</b>`;
   return `<h2 id="docSec" style="margin-top:24px">${tr('Documents')} · ${L.length}</h2>
     <p class="hint xp">${tr('Licences, certificats médicaux, autorisations : photos ou PDF. Ils restent sur cet appareil : ni partagés ni inclus dans les sauvegardes.')}</p>
-    ${L.length?`<div class="docgrid">${L.map(d=>`<button class="doct" data-act="docOpen" data-id="${d.id}"><span class="docth">${docImg(d)?`<img data-doc="${d.id}" alt="">`:'<b>PDF</b>'}</span><span class="docnm">${esc(d.name)}</span>${d.pid&&who(d.pid)?`<small>${esc(who(d.pid))}</small>`:''}</button>`).join('')}</div>`:''}
+    ${L.length?`<div class="docgrid">${L.map(d=>`<button class="doct" data-act="docOpen" data-id="${d.id}"><span class="docth${!docImg(d)&&DOC.thU[d.id]?' ok':''}">${th(d)}</span><span class="docnm">${esc(d.name)}</span>${d.pid&&who(d.pid)?`<small>${esc(who(d.pid))}</small>`:''}</button>`).join('')}</div>`:''}
     <div style="margin-top:10px"><button class="btn primary" data-act="docAdd">📎 ${tr('Ajouter un document')}</button></div>`;}
 const b64Of=data=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(data instanceof Blob?data:new Blob([data]));});
 // Partage du système (WhatsApp, e-mail, Drive, Fichiers…) : fichier écrit dans le cache de l'appli puis transmis
@@ -6557,9 +6584,10 @@ const A={
     setTimeout(()=>{SHARE=false;},4000);ui.sheet=null;ui.exp=null;return 1;},
   shareAll(){SHARE=true;A.json();setTimeout(()=>{SHARE=false;},4000);},
   docAdd(){if(isDemoTeam()){toast('Équipe d’exemple : non modifiable','warn');return 1;}$('#docFile').click();return 1;},
-  docOpen(d){ui.docId=d.id;ui.sheet='docView';},
-  docExt(d){docExt(d.id,d.how);return 1;},
-  docDel(d){const key='ddel:'+d.id;if(ui.confirm!==key){ui.confirm=key;return 'keep';}const t=activeTeam();if(t&&t.docs){t.docs=t.docs.filter(x=>x.id!==d.id);if(!t.docs.length)delete t.docs;}docDrop([d.id]);save();ui.sheet=null;toast(tr('Document supprimé'));},
+  docOpen(d){ui.docId=d.id;ui.docZoom=false;ui.sheet='docView';},
+  docExt(d){docExt(d.id);return 1;},
+  docZoom(){ui.docZoom=!ui.docZoom;},
+  docDel(d){const key='ddel:'+d.id;if(ui.confirm!==key){ui.confirm=key;return 'keep';}const t=activeTeam(),dd=docFind(d.id);if(dd)docDrop([dd]);if(t&&t.docs){t.docs=t.docs.filter(x=>x.id!==d.id);if(!t.docs.length)delete t.docs;}save();ui.sheet=null;toast(tr('Document supprimé'));},
   teamShare(){if(!isPro()){ui.sheet='pro';return;}SHARE=true;A.teamJson({id:store.teamId});setTimeout(()=>{SHARE=false;},4000);},
   teamPick(){ui.treeOpen=false;ui.sheet='teamPick';},
   teamSel(){ui.treeOpen=false;ui.confirm=null;ui.sheet='teamPick';}, // V196 : appui sur le bandeau d'équipe
@@ -6613,7 +6641,7 @@ const A={
     if(d.id===store.teamId){ // équipe active : on bascule sur une autre (ou une nouvelle équipe vide), le match en cours est abandonné
       let other=store.teams.find(t=>t.id!==d.id);if(!other){other={id:'t'+Date.now().toString(36),name:'Mon équipe',roster:[],gender:'F'};store.teams.push(other);}
       store.cur.ev=[];store.teamId=other.id;store.roster=other.roster;store.cur=newMatch(null,store.roster);store.cur.team=other.name;store.cur.teamId=other.id;ui.coachView=null;ui.fxSet=null;ui.seasonSel=null;}
-    const dt=store.teams.find(t=>t.id===d.id);if(dt&&dt.docs)docDrop(dt.docs.map(x=>x.id)); // V215 : fichiers joints supprimés avec l'équipe
+    const dt=store.teams.find(t=>t.id===d.id);if(dt&&dt.docs)docDrop(dt.docs); // V215 : fichiers joints supprimés avec l'équipe
     store.arch=store.arch.filter(a=>teamOf(a)!==d.id);store.teams=store.teams.filter(t=>t.id!==d.id);save();toast('Équipe supprimée');},
   teamJson(d){save();const t=store.teams.find(x=>x.id===d.id);if(!t)return;
     saveFile(`effectif-${slug(t.name)}_${today()}.vbcs`,JSON.stringify({app:APPID,type:'effectif',v:1,team:t.name,exported:new Date().toISOString(),roster:t.roster},null,1));return 1;},
