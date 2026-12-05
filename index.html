@@ -651,6 +651,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 .crail button,.cbar button{background:none;border:0;color:#fff;opacity:.82;border-radius:12px;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 12px/1.15 Barlow,sans-serif;text-align:center;min-height:56px;justify-content:center}
 .crail button i,.cbar button i{font-style:normal;font-size:22px;line-height:1}.crail button span,.cbar button span{max-width:100%;overflow-wrap:anywhere}
 .crail button,.cbar button{position:relative}.crail button.on,.cbar button.on{background:#F2BE22;color:#14243D;opacity:1}.crail button.terr.on,.cbar button.terr.on{background:#1F7F40;color:#fff}
+.cprow{border-bottom:1px solid var(--line);padding-bottom:10px}.cprow:last-child{border-bottom:0}.cpseg button{flex:1;font-size:13px} /* V216 : feuille de composition */
 .docgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px} /* V215 : documents d'équipe */
 .doct{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);text-align:left;font:inherit;cursor:pointer;min-width:0}
 .docth{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;border-radius:8px;background:var(--surface2);overflow:hidden}
@@ -1056,7 +1057,7 @@ body.lrnfull .vnav{display:none}body.lrnfull #app{display:block;max-width:none;p
 /* ============ DONNÉES ============ */
 const APPID='volleycoach',KEY=APPID+'-v1';
 const CODE='2627';
-const APP_VERSION='V216';
+const APP_VERSION='V217';
 const LOGO='';
 const ROLES={Pa:'Passe',Pu:'Pointe',R4:'R4',C:'Centre',L:'Libéro'};
 const ROLE_ORDER=['Pa','Pu','R4','C','L'];
@@ -3602,6 +3603,7 @@ function setupHTML(m,S){
     <div class="card" style="padding:4px 4px">${rows}</div>
     <h2>Hors feuille${tipB('extra')}</h2>
     ${ex}
+    ${ui.tuto?'':`<div class="card morel" style="margin-top:16px"><button class="setrow" data-act="compoOpen"><span class="tt"><b>📄 ${tr('Feuille de composition')}</b><small>${tr('Fiche FFvolley à remettre à l’arbitre avec les licences (PDF)')}</small></span><span class="chev">›</span></button></div>`}
     <div class="sticky">${ui.draft
       ?'<button class="btn big primary" data-act="compose">Retour à la composition</button>'
       :started
@@ -4042,6 +4044,19 @@ function sheetHTML(m,S){
       <input id="oppIn" type="text" maxlength="40" placeholder="${esc(tr('Nom de l’adversaire'))}" style="width:100%">
       <div class="tools" style="margin-top:10px"><button class="btn primary" data-act="oppOk">${tr('Enregistrer')}</button><button class="btn" data-act="close">${tr('Plus tard')}</button></div>`;}
   // V215 : Réglages › Données › Ranger les matchs : doublons possibles (fusion, suppression) et matchs vides ou très courts
+  if(ui.sheet==='compo'){const t=activeTeam();if(!t){ui.sheet=null;return '';}const m=store.cur,P=compoPlayers(m),R=ui.cpRoles||{},st=t.staff||{};
+    const coaches=STAFF_K.filter(k=>/^(E|A1|A2)$/.test(k)&&staffName(st[k])),seg=k=>coaches.length>1&&coaches.includes(k)?`<div class="seg cpseg" style="margin-top:6px">${['E','A1','A2'].map(r=>`<button class="${(R[k]||k)===r?'on':''}" data-act="cpRole" data-k="${k}" data-v="${r}" aria-pressed="${(R[k]||k)===r}">${tr({E:'Entraîneur',A1:'Adjoint 1',A2:'Adjoint 2'}[r])}</button>`).join('')}</div>`:'';
+    return `<div class="sh"><h3>${tr('Feuille de composition')}</h3>${close}</div>
+      <p class="hint" style="margin-top:-6px">${tr('Fiche FFvolley à remettre au corps arbitral avec les licences.')}</p>
+      <div class="card"><b>${esc(t.name)}</b><small class="hint" style="display:block">${m.date?esc(fmtDate(m.date)):tr('Date non renseignée')}${m.num?' · '+tr('match')+' '+esc(m.num):''}${m.opp?' · '+esc(m.opp):''}</small>
+        <p style="margin:8px 0 0">${P.length?tr('{N} joueurs : ceux cochés sur la feuille de match.').replace('{N}',P.length):`<span style="color:var(--bad,#C0392B);font-weight:700">${tr('Aucun joueur coché sur la feuille de match.')}</span>`}</p></div>
+      <h3 class="cond" style="margin:14px 0 4px">${tr('Encadrement')}</h3>
+      <p class="hint xp">${tr('Cochez les personnes à inscrire. Les rôles des entraîneurs peuvent être échangés pour cette feuille (adjoint qui remplace l’entraîneur…).')}</p>
+      <div class="card" style="padding:4px 10px">${STAFF_K.map(k=>{const x=st[k]||{},on=x.on!==false&&!!staffName(x);
+        return `<div class="cprow"><div class="prow" style="border:0;padding:6px 0">${staffName(x)?`<button class="tick ${on?'on':''}" data-act="cpTog" data-k="${k}" aria-pressed="${on}" aria-label="${esc(tr('Inscrire'))}">${on?IC.check:''}</button>`:'<span class="tick" style="opacity:.3"></span>'}
+          <span class="who"><b>${tr(STAFF_LAB[R[k]||k])}${R[k]&&R[k]!==k?` <small>(${tr('habituellement')} ${tr(STAFF_LAB[k]).toLowerCase()})</small>`:''}</b></span></div>
+          <div class="grid2"><label class="f">${tr('Nom')}<input data-staff="${k}" data-sf="nom" value="${esc(x.nom||'')}" autocapitalize="characters"></label><label class="f">${tr('Prénom')}<input data-staff="${k}" data-sf="pre" value="${esc(x.pre||'')}"></label></div>${seg(k)}</div>`;}).join('')}</div>
+      <div style="margin-top:14px"><button class="btn big primary" data-act="compoGo" ${P.length?'':'disabled'}>📄 ${tr('Générer la feuille (PDF)')}</button></div>`;}
   if(ui.sheet==='docView'){const t=activeTeam(),d=((t&&t.docs)||[]).find(x=>x.id===ui.docId);if(!d){ui.sheet=null;return '';}const img=docImg(d),z=ui.docZoom?' zoom':'';
     return `<div class="sh"><h3>${esc(d.name)}</h3>${close}</div>
       ${img?`<div class="docbig${z}"><img data-doc="${d.id}" data-act="docZoom" alt="${esc(d.name)}"${DOC.urls[d.id]?` src="${DOC.urls[d.id]}"`:''}></div>`:`<div class="docbig docpg${z}"${DOC.pgU[d.id]?'':` data-pdf="${d.id}"`}>${DOC.pgU[d.id]?docPgHTML(DOC.pgU[d.id]):`<p class="hint">${tr('Ouverture du PDF…')}</p>`}</div>`}<p class="hint" style="margin-top:6px">${tr(ui.docZoom?'Touchez le document pour revenir à la taille normale.':'Touchez le document pour l’agrandir.')}</p>
@@ -5305,7 +5320,7 @@ function coachHTML(){if(!['stats','seasons','team','settings'].includes(ui.ctab)
     ${twinBanner()}
     <p class="hint xp">Les changements valent pour le match en cours et les suivants ; les matchs archivés gardent leur effectif.${tipB('roster')}</p>
     <div class="card" style="padding:0">${store.roster.slice().sort((a,b)=>a.n-b.n).map(p=>`<div class="prow lrow ${AT.locked?'':'pclick'}" ${AT.locked?'':`data-act="rEdit" data-id="${p.id}" role="button" tabindex="0"`}><span class="num ${rcls(p.postes[0])}">${p.n}</span><span class="who"><b>${esc(title(p.pre))} ${esc(p.nom)}</b><small>${p.postes.map(r=>ROLES[r]).join(' ou ')||'aucun poste'}</small></span>${AT.locked?'':'<span class="chev">›</span>'}</div>`).join('')}</div>
-    ${store.roster.length<6&&!AT.locked?`<div style="margin-top:10px"><button class="btn primary" data-act="rEdit" data-id="">＋ Ajouter un joueur</button></div>`:''}${store.roster.length>=MAX_ROSTER?`<p class="hint" style="margin-top:8px">Effectif complet (${MAX_ROSTER} maximum).</p>`:''}${AT.locked||ui.tuto?'':docsHTML(AT)}`;}
+    ${store.roster.length<6&&!AT.locked?`<div style="margin-top:10px"><button class="btn primary" data-act="rEdit" data-id="">＋ Ajouter un joueur</button></div>`:''}${store.roster.length>=MAX_ROSTER?`<p class="hint" style="margin-top:8px">Effectif complet (${MAX_ROSTER} maximum).</p>`:''}${AT.locked||ui.tuto?'':staffHTML(AT)+docsHTML(AT)}`;}
   else {body=settingsHTML();}
   const pg=ct==='settings'?SETSEC.find(x=>x[0]===ui.setPage):null,P0=store.prefs;
   const ask=P0.hints!==false&&!P0.hintsAsked&&P0.trialStart&&daysBetween(P0.trialStart,today())>=14?`<div class="card hintask"><b class="cond" style="font-size:20px">Vous connaissez l'appli maintenant ?</b><p class="hint">Les explications sous les écrans peuvent être masquées. Réglages › Général les réaffiche quand vous voulez.</p><div class="tools"><button class="btn primary" data-act="hintsOff">Masquer les explications</button><button class="btn" data-act="hintsKeep">Les garder</button></div></div>`:'';
@@ -5315,6 +5330,41 @@ function coachHTML(){if(!['stats','seasons','team','settings'].includes(ui.ctab)
 }
 // Partage : menu de partage du téléphone (WhatsApp, Fichiers…) si disponible, sinon enregistrement classique
 let SHARE=false;
+/* ============ V216 : ENCADREMENT ET FEUILLE DE COMPOSITION (fiche FFvolley remise à l'arbitre) ============ */
+// t.staff = {E,A1,A2,S,M : {nom,pre,on}} ; on (coché par défaut) mémorisé pour les feuilles suivantes ; rôles des entraîneurs échangeables pour une feuille (ui.cpRoles)
+const STAFF_K=['E','A1','A2','S','M'],STAFF_LAB={E:'Entraîneur',A1:'Entraîneur adjoint 1',A2:'Entraîneur adjoint 2',S:'Soigneur',M:'Médecin'};
+const staffName=x=>!!x&&!!(String(x.nom||'').trim()||String(x.pre||'').trim());
+function staffHTML(t){const st=t.staff||{};
+  return `<h2 id="staffSec" style="margin-top:24px">${tr('Encadrement')}</h2><p class="hint xp">${tr('Inscrit sur la feuille de composition (Feuille de match › Feuille de composition).')}</p>
+    <div class="card" style="padding:4px 10px">${STAFF_K.map(k=>{const x=st[k]||{};return `<div class="cprow" style="padding-top:8px"><b style="font-size:14px">${tr(STAFF_LAB[k])}</b><div class="grid2"><label class="f">${tr('Nom')}<input data-staff="${k}" data-sf="nom" value="${esc(x.nom||'')}" autocapitalize="characters"></label><label class="f">${tr('Prénom')}<input data-staff="${k}" data-sf="pre" value="${esc(x.pre||'')}"></label></div></div>`;}).join('')}</div>`;}
+// joueurs de la feuille : présents cochés et ajouts manuels ; une personne à deux maillots = une ligne « 4 / 14 »
+function compoPlayers(m){const G=new Map();present(m).forEach(p=>{const k=p.grp||p.id,g=G.get(k);if(g)g.n.push(p.n);else G.set(k,{n:[p.n],nom:p.nom,pre:p.pre});});
+  return [...G.values()].sort((a,b)=>Math.min(...a.n)-Math.min(...b.n));}
+function compoPDF(){if(!window.jspdf){toast('Module PDF non chargé : vérifiez la connexion','warn');return;}
+  const t=activeTeam(),m=store.cur,P=compoPlayers(m),st=(t&&t.staff)||{},R=ui.cpRoles||{};if(!t||!P.length)return;
+  const up=s=>String(s||'').trim().toLocaleUpperCase('fr-FR'),safe=s=>String(s).replace(/[^\x00-\xFF]/g,c=>c.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\x00-\xFF]/g,''));
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),NAVY=[31,56,100];
+  const T=(s,x,y,sz,b,al,c)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(sz);doc.setTextColor(...(c||[0,0,0]));doc.text(safe(s),x,y,{align:al||'left'});};
+  T('Commission Fédérale d\'Arbitrage',18,20,10.5);
+  T('FICHE DE COMPOSITION D\'EQUIPE',105,36,15,true,'center',NAVY);
+  const d=m.date?String(m.date).split('-').reverse().join('/'):'';
+  const lab=(a,v,y)=>{T(a,18,y,9.5,true);doc.setFont('helvetica','bold');const w=doc.getTextWidth(safe(a));T(v,18+w+2,y,10.5,false);};
+  lab('EQUIPE :',up(t.name),48);lab('LISTE DES PARTICIPANTS A LA RENCONTRE DU :',d,53.5);lab('MATCH N° :',up(m.num||'')+(m.opp?'   ('+(m.opp||'').trim()+')':''),59);
+  T('L\'entraîneur ou le capitaine remettra cette liste au corps arbitral avec les licences.',18,72,9.5);
+  doc.setFont('helvetica','italic');doc.setFontSize(9.5);doc.text('Inscriptions en majuscules d\'imprimerie.',18,77);
+  // tableau : 14 lignes joueurs (plus si besoin), puis encadrement
+  const X=[18,52,128,192],RH=6.3;let y=86;doc.setDrawColor(0);doc.setLineWidth(0.25);
+  const row=(a,b,c,head,lbl)=>{doc.rect(X[0],y,X[1]-X[0],RH);doc.rect(X[1],y,X[2]-X[1],RH);doc.rect(X[2],y,X[3]-X[2],RH);
+    T(a,(X[0]+X[1])/2,y+4.3,head?9:lbl?9:10.5,head||!lbl,'center');T(b,head?(X[1]+X[2])/2:X[1]+3,y+4.3,head?9:10.5,head,head?'center':'left');T(c,head?(X[2]+X[3])/2:X[2]+3,y+4.3,head?9:10.5,head,head?'center':'left');y+=RH;};
+  row('N° de maillot','NOM','PRENOM',true);
+  for(let i=0;i<Math.max(14,P.length);i++){const p=P[i];row(p?p.n.join(' / '):'',p?up(p.nom):'',p?up(p.pre):'');}
+  const who={};STAFF_K.forEach(k=>{const x=st[k];if(staffName(x)&&x.on!==false)who[R[k]||k]=x;});
+  [['E','Entraîneur'],['A1','Entr. Adj.1'],['A2','Entr. Adj.2'],['S','Soigneur'],['M','Médecin']].forEach(([k,l])=>{const x=who[k];row(l,x?up(x.nom):'',x?up(x.pre):'',false,true);});
+  // reçu de l'indemnité d'arbitrage (à remplir par l'arbitre)
+  y+=12;doc.setLineDashPattern([1.2,1],0);doc.line(12,y,198,y);doc.setLineDashPattern([],0);
+  y+=9;T('REÇU DE L\'INDEMNITE D\'ARBITRAGE',60,y,12,true);y+=5.5;T('Reçu la somme de             €, de l\'équipe : '+up(t.name),60,y,10);y+=5;T('Rencontre N° '+up(m.num||''),60,y,10);
+  y+=14;T('Numéro de licence de l\'arbitre :',18,y,10);y+=5;T('Nom-Prénom de l\'arbitre :',18,y,10);T('Signature de l\'arbitre :',125,y,10);
+  saveFile(`composition_${slug(t.name)}_${m.date||today()}.pdf`,doc.output('blob'));}
 /* ============ V215 : DOCUMENTS D'ÉQUIPE (licences, certificats médicaux, autorisations…) ============ */
 // Fichiers rangés à part (trop lourds pour les données) : dossier docs/ de l'appli (natif) ou IndexedDB (navigateur) ;
 // l'équipe ne garde que la liste {id,name,type,size,t,pid}. Jamais inclus dans les partages ni les sauvegardes .vbcs (champs d'équipe choisis un par un).
@@ -6583,6 +6633,10 @@ const A={
     else{const L=[...new Set(sel.map(x=>x.t))];saveFile(`saisons_${today()}.vbcs`,JSON.stringify(Object.assign(pack(L,sel.flatMap(x=>x.ms)),{teams:L.map(t=>({name:t.name,gender:t.gender,f4:t.f4||undefined,roster:rost(t),seasons:sel.filter(x=>x.t===t).map(x=>x.so)}))})));}
     setTimeout(()=>{SHARE=false;},4000);ui.sheet=null;ui.exp=null;return 1;},
   shareAll(){SHARE=true;A.json();setTimeout(()=>{SHARE=false;},4000);},
+  compoOpen(){ui.cpRoles={};ui.sheet='compo';},
+  cpTog(d){const t=activeTeam();if(!t)return;const st=t.staff=t.staff||{},x=st[d.k]=st[d.k]||{};x.on=x.on===false;save();},
+  cpRole(d){const R=ui.cpRoles=ui.cpRoles||{},cur=R[d.k]||d.k;if(cur===d.v)return;const o=['E','A1','A2'].find(k=>k!==d.k&&(R[k]||k)===d.v);if(o)R[o]=cur;R[d.k]=d.v;},
+  compoGo(){compoPDF();return 1;},
   docAdd(){if(isDemoTeam()){toast('Équipe d’exemple : non modifiable','warn');return 1;}$('#docFile').click();return 1;},
   docOpen(d){ui.docId=d.id;ui.docZoom=false;ui.sheet='docView';},
   docExt(d){docExt(d.id);return 1;},
@@ -6756,6 +6810,7 @@ document.addEventListener('input',e=>{
   // curseurs des réglages vidéo (V183) : valeur affichée, aperçu du bandeau et montage du lecteur mis à jour sans rendu
   if(t.dataset.vs&&t.type==='range'){vsSet(t.dataset.vs,+t.value);const [g,k]=t.dataset.vs.split('.'),b=document.getElementById('vs-'+g+'-'+k);if(b)b.textContent=vsFmt(g,k,VS()[g][k]);ovPreview();if(ui.sheet==='vauto')vautoApply();return;}
   if(t.dataset.archopp!==undefined){const a=store.arch.find(x=>x.id===t.dataset.archopp);if(a){a.opp=t.value;save();}return;} // V207 : nom de l'adversaire modifiable dans Saisons
+  if(t.dataset.staff!==undefined){const T=activeTeam();if(T){const st=T.staff=T.staff||{},x=st[t.dataset.staff]=st[t.dataset.staff]||{};x[t.dataset.sf]=t.value.slice(0,40);save();}return;} // V216 : encadrement
   if(t.dataset.docname!==undefined){const d=docFind(t.dataset.docname);if(d){d.name=t.value.slice(0,60);save();}return;} // V215
   if(t.dataset.x!==undefined){m.extras[+t.dataset.x][t.dataset.f]=t.value;save();}
   else if(t.dataset.f){m[t.dataset.f]=t.value;save();if(t.dataset.f==='opp'){const g=document.getElementById('cmpGo');if(g)g.classList.toggle('oppno',!t.value.trim());}} // V207 : bouton rouge tant que l'adversaire est vide
@@ -6789,6 +6844,7 @@ document.addEventListener('change',e=>{
   if(t.dataset&&t.dataset.scope2!==undefined){ui.fxSet=null;ui.coachView=t.value;if(ui.statView==='g'&&t.value!=='season')ui.statView='p';render();return;}
   if(t.dataset&&t.dataset.archseason!==undefined){const a=store.arch.find(x=>x.id===t.dataset.archseason);if(a){a.seasonId=t.value;delete a.order;save();toast('Match déplacé','ok');}render();return;}
   if(t.dataset&&t.dataset.archopp!==undefined){render();return;}
+  if(t.dataset&&t.dataset.staff!==undefined){render();return;}
   if(t.dataset&&t.dataset.docname!==undefined){const d=docFind(t.dataset.docname);if(d&&!d.name.trim()){d.name=tr('Document');save();}render();return;}
   if(t.dataset&&t.dataset.docpid!==undefined){const d=docFind(t.dataset.docpid);if(d){if(t.value)d.pid=t.value;else delete d.pid;save();}render();return;}
   if(t.dataset&&t.dataset.matchsel!==undefined){ui.coachView=t.value;ui.fxSet=null;render();return;}
