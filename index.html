@@ -651,6 +651,15 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 .crail button,.cbar button{background:none;border:0;color:#fff;opacity:.82;border-radius:12px;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 12px/1.15 Barlow,sans-serif;text-align:center;min-height:56px;justify-content:center}
 .crail button i,.cbar button i{font-style:normal;font-size:22px;line-height:1}.crail button span,.cbar button span{max-width:100%;overflow-wrap:anywhere}
 .crail button,.cbar button{position:relative}.crail button.on,.cbar button.on{background:#F2BE22;color:#14243D;opacity:1}.crail button.terr.on,.cbar button.terr.on{background:#1F7F40;color:#fff}
+.docgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px} /* V215 : documents d'équipe */
+.doct{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);text-align:left;font:inherit;cursor:pointer;min-width:0}
+.docth{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;border-radius:8px;background:var(--surface2);overflow:hidden}
+.docth img{width:100%;height:100%;object-fit:cover}.docth b{font-size:20px;letter-spacing:.06em;color:#C0392B}
+.docnm{font-size:13px;font-weight:700;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.doct small{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.docbig{display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--surface2);overflow:hidden;min-height:120px}
+.docbig img{max-width:100%;max-height:62vh;object-fit:contain}.docbig iframe{width:100%;height:62vh;border:0;background:#fff}
+.docpdf{flex-direction:column;gap:4px;padding:24px}.docpdf b{font-size:30px;letter-spacing:.06em;color:#C0392B}.docpdf small{color:var(--muted)}
+.docth.miss::after,.docbig.miss::after{content:'Fichier absent sur cet appareil';font-size:11px;color:var(--muted);text-align:center;padding:6px}.docth.miss b,.docbig.miss b{display:none}
 .dblk h3{margin:0 0 8px;font-size:20px}.strow{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid rgba(20,36,61,.1)}.strow:last-of-type{border-bottom:0} /* V208 : Réglages › Données */
 .crail button{flex:1 1 0;min-height:0;max-height:72px;overflow:hidden} /* V208 : les 7 boutons tiennent dans la hauteur de l'écran */
 @media (max-height:560px){.crail{padding:6px 4px;gap:2px}.crail button{padding:2px;gap:1px}.crail button i{font-size:18px}.crail button span{font-size:10px}}
@@ -1034,7 +1043,7 @@ body.lrnfull .vnav{display:none}body.lrnfull #app{display:block;max-width:none;p
 <main id="app"></main>
 <div id="sheet"></div>
 <div id="alert"></div>
-<input type="file" id="importFile" hidden><input type="file" id="vidImpFile" accept="video/*" multiple hidden>
+<input type="file" id="importFile" hidden><input type="file" id="vidImpFile" accept="video/*" multiple hidden><input type="file" id="docFile" accept="image/*,application/pdf,.pdf" multiple hidden>
 <script src="i18n.js"></script>
 <script src="seed.js"></script>
 <script src="video-ai.js"></script>
@@ -1044,7 +1053,7 @@ body.lrnfull .vnav{display:none}body.lrnfull #app{display:block;max-width:none;p
 /* ============ DONNÉES ============ */
 const APPID='volleycoach',KEY=APPID+'-v1';
 const CODE='2627';
-const APP_VERSION='V214';
+const APP_VERSION='V215';
 const LOGO='';
 const ROLES={Pa:'Passe',Pu:'Pointe',R4:'R4',C:'Centre',L:'Libéro'};
 const ROLE_ORDER=['Pa','Pu','R4','C','L'];
@@ -1683,7 +1692,7 @@ function load(){
   try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.cur&&Array.isArray(s.cur.ev)){s.arch=s.arch||[];s.prefs=Object.assign({flip:false,sound:true,view:'jeu',orient:0},s.prefs);if(s.prefs.flip&&s.prefs.orient===0){s.prefs.orient=2;s.prefs.flip=false;}s.cur.redo=s.cur.redo||[];s.roster=s.roster||clone(ROSTER);if(!s.cur.roster)s.cur.roster=clone(s.roster);return addSeeds(migrateTeams(s));}}catch(e){}
   return addSeeds(migrateTeams({cur:newMatch(),arch:[],roster:clone(ROSTER),prefs:{sound:true,view:'jeu',orient:0}}));
 }
-let store=load();
+let store=load();try{pruneExcl();}catch(e){}
 let ui={screen:null,sheet:null,sub:null,pick:null,draft:null,coach:false,code:'',coachView:null,confirm:null,flashLib:false,stPick:null,fxSet:null,draftKey:'',skipOppo:null};
 // Poste attendu dans l'ordre 5-1 à partir de la passe (sens de la rotation)
 const EXP=['Pa','R4','C','Pu','R4','C'];
@@ -2376,7 +2385,7 @@ function render(){try{const e=document.querySelector('#vStage .vstmenu');VID.vmS
   document.body.classList.toggle('lrnfull',ui.screen==='learn'&&!!ui.lrnFull);document.body.classList.toggle('mmode',!(ui.coach&&ui.screen==='coach'));document.body.classList.toggle('nohints',store.prefs.hints===false);applyTheme();
   document.body.classList.toggle('phstats',!!(store.prefs.dockOpen&&document.querySelector('#app .dock .stp')));document.body.classList.toggle('easy',!!store.prefs.easy||vstOn());fitCourt();
   const sh=$('#sheet');sh.innerHTML=ui.sheet?`<div class="scrim" data-act="close"></div><div class="sheet ${ui.sheet==='pfull'?'full':''}" role="dialog">${sheetHTML(m,ui.sheet==='tac'&&vstEd()?vstState(m):ui.edAt!=null&&vstEd()&&(ui.sheet==='sub'||ui.sheet==='edTo')?edAtState():S)}</div>`:''; /* V198 : options tactiques en édition : état au point affiché ; ajout « ici » : état à l'endroit de l'ajout */
-  sh.classList.toggle('open',!!ui.sheet);
+  sh.classList.toggle('open',!!ui.sheet);docFill(); // V215 : aperçus des documents (onglet Équipe et fiche)
   const al=$('#alert');al.innerHTML=ui.roleFor?roleBoxHTML(m,S):ui.alert?alertHTML(m):'';
   al.classList.toggle('open',!!(ui.alert||ui.roleFor));
   translateDOM($('#app'));translateDOM(sh);translateDOM(al);icoDOM($('#app'));icoDOM(sh);icoDOM(al);fitButtons();vtMore();srvFrame();requestAnimationFrame(srvFrame); /* V201 : recalé une fois la mise en page posée */bindLearn();bindVideo();menuPlace();if(VID.vmS){const e=document.querySelector('#vStage .vstmenu');if(e)e.scrollTop=VID.vmS;VID.vmS=0;}ovPreview();requestAnimationFrame(tutoPlace);document.documentElement.lang=lang();document.documentElement.dir=lang()==='ar'?'rtl':'ltr';
@@ -2542,7 +2551,7 @@ async function vxCleanTmp(dry){const V=CAP().VideoDelay;if(!NATIVE||!V||!V.clean
 function storeHTML(){const L=(store.vids||[]).filter(r=>!r.anim),V=L.filter(r=>!r.clip),C=L.filter(r=>r.clip),sz=a=>a.reduce((s,r)=>s+(r.size||0),0);
   if(VID.tmpB===undefined){VID.tmpB=null;vxCleanTmp(true).then(o=>{VID.tmpB=o?o.bytes||0:0;if(ui.setPage==='data')render();});}
   const row=(a,b)=>`<div class="strow"><span>${a}</span><b>${b}</b></div>`;
-  return `<div class="card dblk"><h3 class="cond">Stockage</h3>${row(tr('Vidéos ({N})').replace('{N}',V.length),V.length?vMo(sz(V)):'0 Mo')}${row(tr('Clips ({N})').replace('{N}',C.length),C.length?vMo(sz(C)):'0 Mo')}${row(tr('Fichiers temporaires'),VID.tmpB==null?'…':VID.tmpB?vMo(VID.tmpB):'0 Mo')}
+  return `<div class="card dblk"><h3 class="cond">Stockage</h3>${row(tr('Vidéos ({N})').replace('{N}',V.length),V.length?vMo(sz(V)):'0 Mo')}${row(tr('Clips ({N})').replace('{N}',C.length),C.length?vMo(sz(C)):'0 Mo')}${(()=>{const D=(store.teams||[]).flatMap(t=>t.docs||[]);return D.length?row(tr('Documents d’équipe ({N})').replace('{N}',D.length),vMo(sz(D))):'';})()}${row(tr('Fichiers temporaires'),VID.tmpB==null?'…':VID.tmpB?vMo(VID.tmpB):'0 Mo')}
     <p class="hint">${tr('Les vidéos se suppriment dans l’onglet Vidéo (menu ⋯). Les fichiers temporaires (matchs montés et vidéos envoyées) sont supprimés automatiquement à chaque ouverture de l’appli et avant chaque nouvel export.')}</p>
     ${VID.tmpB?`<div class="tools"><button class="btn" data-act="tmpClean">🧹 ${tr('Vider les fichiers temporaires')}</button></div>`:''}</div>`;}
 // icône du Ralenti : flèche de demi-tour (on revient en arrière)
@@ -3043,6 +3052,7 @@ function vstStart(r,mode){if(!r||r.clip)return false;VID.edTop=0;if(store.vst){t
     if(mode==='val'){V.i=vstNextPt(store.cur,0);const O=vcOffset(store.cur,r);if(O.src!=='manual'&&O.src!=='auto'){r.off=0;r.offSrc='manual';}ui.screen=null;}
     else{store.cur.vid=r.id;if(!res||(r.offSrc!=='manual'&&r.offSrc!=='auto')){r.off=0;r.offSrc='manual';}ui.screen=store.cur.ev.some(e=>e.t==='set')?null:'setup';}}
   else{V.hold=store.cur;V.fresh=1;V.prev={off:r.off,offSrc:r.offSrc,noLink:r.noLink};const m=newMatch(store.cur,store.roster),d=new Date(r.t0);m.date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    m.teamId=store.teamId;m.seasonId=seasonFor(store.teamId,m);const sd=sameDay(store.teamId,m.date);if(sd.length)setTimeout(()=>toast(tr('Un match de cette équipe existe déjà ce jour-là ({N}). Si c’est le même, liez plutôt la vidéo à ce match, ou fusionnez-les ensuite : Réglages › Données › Ranger les matchs.').replace('{N}',sd.map(a=>a.opp||tr('Adversaire')).join(', ')),'warn'),300); // V215
     m.vid=r.id;store.cur=m;V.mid=m.id;r.mid=m.id;delete r.noLink;r.off=0;r.offSrc='manual';ui.screen='setup';}
   VID.vstRet=VID.vstSw!==undefined?VID.vstSw:snap0;delete VID.vstSw; // en mémoire seulement (pas dans la sauvegarde)
   store.vst=V;ui.sheet=null;ui.coach=false;ui.toStats=false;ui.vstDk=false;ui.vstMenu=false;ui.vstPeek=false;ui.stPick=null;ui.confirm=null;VID.vz=null;VID.vstLk=0;if(free&&mode==='new'&&!store.cur.ev.some(e=>e.t==='set')){vstFreeSet(store.cur);ui.screen=null;}
@@ -3059,10 +3069,10 @@ function vstEnd(){const V=store.vst;if(!V)return;const r=vstRec(),m=store.cur;ui
   if(V.ins){m.ev.push(...(V.ins.tail||[]));delete V.ins;}
   if(V.mode==='new'&&m.free)freeFlush(m); /* V200 */
   if(V.mode==='new'){if((m.pend||[]).length)m.vpend=m.pend.map(x=>x.slice());else delete m.vpend;}m.pend=[]; // V186 : stats de l'échange en cours gardées pour la reprise
-  if(V.hold){if(m.ev.length){if(replay(m).phase==='over')m.ended=true;archiveCur();}else if(V.fresh&&r&&r.mid===m.id){delete r.mid;const p=V.prev||{};['off','offSrc','noLink'].forEach(k=>{if(p[k]==null)delete r[k];else r[k]=p[k];});} /* V193 : saisie quittée avant le premier set : la vidéo redevient comme avant (pas de match) */store.cur=V.hold;}
+  if(V.hold){if(ptsOf(m)){if(replay(m).phase==='over')m.ended=true;archiveCur();}else if(V.fresh&&r&&r.mid===m.id){delete r.mid;const p=V.prev||{};['off','offSrc','noLink'].forEach(k=>{if(p[k]==null)delete r[k];else r[k]=p[k];});} /* V193 : saisie quittée avant le premier set : la vidéo redevient comme avant (pas de match) */store.cur=V.hold;}
   else vstOrphan(1); /* V213 : match filmé qui était le match en cours (match repris) : archivé aussi, sinon absent des stats et des saisons */
   if(V.mode==='val'&&r&&VID.pb)r.edPos=VID.pb.pos; /* V198 */VID.pb=null;vidClear();VID.vz=null;VID.vstLk=0;if(VID.layer)VID.layer.style.transform='';delete store.vst;ui.vstDk=false;VID.dkFix=false;ui.vstMenu=false;ui.vstPeek=false;ui.stPick=null;ui.sheet=null;ui.confirm=null;CAL_CACHE={k:null,v:null};save();
-  ui.screen='video';ui.coach=false;vstUnlock();if(VID.vstSw===undefined&&VID.vstRet){const b=VID.vstRet;VID.vstRet=null;uiBack(b);}toast(V.mode==='val'?tr('Édition terminée : {N} recalage(s)').replace('{N}',VID.edN||0):m.ev.length?tr('Saisie terminée : le match est dans les stats'):tr('Saisie abandonnée'),'ok');}
+  ui.screen='video';ui.coach=false;vstUnlock();if(VID.vstSw===undefined&&VID.vstRet){const b=VID.vstRet;VID.vstRet=null;uiBack(b);}toast(V.mode==='val'?tr('Édition terminée : {N} recalage(s)').replace('{N}',VID.edN||0):ptsOf(m)?tr('Saisie terminée : le match est dans les stats'):tr('Saisie abandonnée'),'ok');if(V.fresh&&V.hold&&ptsOf(m))oppAskFor(m.id);}
 // V213 : numéro WhatsApp d'un joueur : store.tels[id], jamais dans la fiche (copiée dans chaque match) ni dans les partages
 function waTel(id){return (store.tels||{})[id]||'';}
 function waTelSet(id,v){v=String(v||'').trim();if(!store.tels)store.tels={};if(v)store.tels[id]=v;else delete store.tels[id];}
@@ -4022,6 +4032,35 @@ function sheetHTML(m,S){
       <div class="card"><b>Fiche 2 · ${side2.map(x=>ROLES[x]).join(', ')}</b><label class="f" style="margin-top:6px">Numéro de maillot pour ${side2.length>1?'ces postes':'ce poste'}<input id="splitN" inputmode="numeric" maxlength="2" placeholder="ex. 18"></label></div>
       <p class="hint xp">Une seule des deux fiches est cochée par match.</p>
       <div class="tools" style="margin-top:10px;flex-direction:column;align-items:stretch"><button class="btn big primary" data-act="splitGo">Créer les deux fiches</button><button class="btn big" data-act="splitBack">Revenir à la fiche</button></div>`;}
+  // V215 : nom de l'adversaire demandé à la fin d'un match qui n'en a pas
+  if(ui.sheet==='oppAsk'){const a=store.arch.find(x=>x.id===ui.oppAsk);if(!a){ui.sheet=null;return '';}
+    return `<div class="sh"><h3>${tr('Contre qui ?')}</h3>${close}</div><p class="hint">${esc(a.team||'')} · ${esc(fmtDate(a.date))} · ${(()=>{const S=replay(a);return S.wins.G+'-'+S.wins.A;})()}</p>
+      <p class="hint xp">${tr('Le nom de l’adversaire permet de retrouver ce match et de repérer les doublons.')}</p>
+      <input id="oppIn" type="text" maxlength="40" placeholder="${esc(tr('Nom de l’adversaire'))}" style="width:100%">
+      <div class="tools" style="margin-top:10px"><button class="btn primary" data-act="oppOk">${tr('Enregistrer')}</button><button class="btn" data-act="close">${tr('Plus tard')}</button></div>`;}
+  // V215 : Réglages › Données › Ranger les matchs : doublons possibles (fusion, suppression) et matchs vides ou très courts
+  if(ui.sheet==='docView'){const t=activeTeam(),d=((t&&t.docs)||[]).find(x=>x.id===ui.docId);if(!d){ui.sheet=null;return '';}const img=docImg(d),big=img||DOC_INLINE();
+    return `<div class="sh"><h3>${esc(d.name)}</h3>${close}</div>
+      ${big?`<div class="docbig">${img?`<img data-doc="${d.id}" alt="${esc(d.name)}">`:`<iframe data-doc="${d.id}" title="${esc(d.name)}"></iframe>`}</div>`:`<div class="docbig docpdf"><b>PDF</b><small>${vMo(d.size||0)}</small></div>`}
+      <div class="tools" style="margin-top:10px;flex-direction:column;align-items:stretch">${img||(NATIVE&&window.Capacitor.getPlatform()==='ios')?'':`<button class="btn primary big" data-act="docExt" data-id="${d.id}" data-how="open">📄 ${tr('Ouvrir le PDF')}</button>`}<button class="btn" data-act="docExt" data-id="${d.id}" data-how="share">⤴ ${tr('Partager')}</button></div>
+      <label class="f" style="margin-top:12px">${tr('Nom du document')}<input data-docname="${d.id}" maxlength="60" value="${esc(d.name)}"></label>
+      <label class="f" style="margin-top:10px">${tr('Concerne')}<select data-docpid="${d.id}"><option value="">${tr('Toute l’équipe')}</option>${store.roster.slice().sort((a,b)=>a.n-b.n).map(p=>`<option value="${p.id}" ${d.pid===p.id?'selected':''}>${p.n} · ${esc(title(p.pre))} ${esc(p.nom)}</option>`).join('')}</select></label>
+      <p class="hint">${tr('Ajouté le {N}').replace('{N}',esc(fmtDate(new Date(d.t||Date.now()).toISOString().slice(0,10))))} · ${vMo(d.size||0)}</p>
+      <button class="btn big ${ui.confirm==='ddel:'+d.id?'danger':''}" style="margin-top:6px" data-act="docDel" data-id="${d.id}">${ui.confirm==='ddel:'+d.id?tr('Confirmer la suppression'):'🗑 '+tr('Supprimer le document')}</button>`;}
+  if(ui.sheet==='dataClean'){const G=dupGroups(),SM=smallMs(),tn=a=>(store.teams.find(t=>t.id===teamOf(a))||{}).name||a.team||'',
+      sn=a=>{const t=store.teams.find(x=>x.id===teamOf(a));return (((t&&t.seasons)||[]).find(s=>s.id===seasonOf(a))||{}).name||'';},
+      ln=a=>`<b>${esc(fmtDate(a.date))} · ${esc(a.opp||tr('Adversaire'))}</b><small>${esc(tn(a))}${sn(a)?' · '+esc(sn(a)):''} · ${tr(ptsOf(a)>1?'{N} points':'{N} point').replace('{N}',ptsOf(a))} · ${tr(stsOf(a)>1?'{N} actions':'{N} action').replace('{N}',stsOf(a))}${matchTime(a)?' · '+esc(matchTime(a)):''}</small>`,
+      sel=ui.dcSel||(ui.dcSel=Object.fromEntries(SM.map(a=>[a.id,true]))),cf=ui.confirm||'';
+    return `<div class="sh"><h3>${tr('Ranger les matchs')}</h3>${close}</div>
+      <p class="hint">${tr('Toutes les équipes et toutes les saisons de cet appareil.')}</p>
+      <h2>${tr('Doublons possibles')} (${G.length})</h2>
+      ${G.length?G.map((g,gi)=>`<div class="card" style="padding:6px 10px;margin-bottom:8px"><p class="hint" style="margin:2px 0 6px">${g.time?tr('Saisis en même temps : sûrement le même match, saisi deux fois.'):tr('Même équipe, même jour : deux matchs différents, ou le même saisi deux fois ?')}</p>
+        ${g.ms.map(a=>`<div class="prow"><span class="who">${ln(a)}</span><button class="btn ${cf==='dcDel:'+a.id?'danger':''}" data-act="dcDel" data-id="${a.id}">${cf==='dcDel:'+a.id?tr('Confirmer'):tr('Supprimer')}</button></div>`).join('')}
+        ${g.ms.length===2?`<div class="tools" style="margin-top:6px"><button class="btn primary" data-act="dcMerge" data-i="${gi}">${isPro()?'':'🔒 '}${tr('Fusionner les deux saisies')}</button></div>`:`<p class="hint xp">${tr('Supprimez d’abord les saisies en trop pour pouvoir fusionner les deux restantes.')}</p>`}</div>`).join(''):`<p class="hint">${tr('Aucun doublon repéré.')}</p>`}
+      <p class="hint xp">${tr('La fusion recoupe les deux saisies point par point et n’en garde qu’un match, avec toutes les actions.')}</p>
+      <h2>${tr('Matchs vides ou très courts')} (${SM.length})</h2>
+      ${SM.length?`<p class="hint xp">${tr('Moins de {N} points : séances ouvertes puis quittées, essais.').replace('{N}',SMALL_PTS)}</p><div class="card imp">${SM.map(a=>`<label class="chk improw"><input type="checkbox" data-act="dcTog" data-id="${a.id}" ${sel[a.id]?'checked':''}><span>${ln(a)}</span></label>`).join('')}</div>
+        <div class="tools"><button class="btn danger" data-act="dcSmall" ${SM.some(a=>sel[a.id])?'':'disabled'}>${cf==='dcSmall'?tr('Confirmer la suppression définitive'):tr('Supprimer la sélection')}</button></div>`:`<p class="hint">${tr('Aucun match de moins de {N} points.').replace('{N}',SMALL_PTS)}</p>`}`;}
   if(ui.sheet==='merge1'&&ui.mergeQ){const q=ui.mergeQ,loc=q.where==='cur'?store.cur:store.arch.find(a=>a.id===q.id),pn=m=>(m.ev||[]).filter(e=>e.t==='pt').length,sn=m=>(m.ev||[]).filter(e=>e.t==='pt').reduce((a,e)=>a+(e.st?e.st.length:0),0);
     return `<div class="sh"><h3>Nouveau match ?</h3>${close}</div>
       <p>Le match importé, <b>${esc(q.imp.team||'')} – ${esc(q.imp.opp||'')}</b> du ${fmtDate(q.imp.date)}, ${q.by==='time'?`a été saisi en même temps qu'un match ${q.where==='cur'?'en cours':'archivé'} sur cet appareil (${esc(loc.team||'')} – ${esc(loc.opp||'')}${matchTime(loc)?', '+matchTime(loc):''}).`:`porte le même intitulé qu'un match ${q.where==='cur'?'en cours':'archivé'} sur cet appareil.`}</p>
@@ -4211,11 +4250,12 @@ function sheetHTML(m,S){
   if(ui.sheet==='impFull'&&ui.impF){const F=ui.impF,nT=F.teams.filter(t=>t.sel).length,nM=F.matches.filter(x=>x.sel).length;
     const stTxt=t=>t.st==='same'?`<small class="dupw">${tr('Déjà présente sur cet appareil (effectif identique)')}</small>`:t.st==='replace'?`<small class="dupw">${tr('Remplacerait l’effectif de « {N} »').replace('{N}',esc(t.with))}</small>`:`<small>${tr('Nouvelle équipe')}</small>`;
     const byTeam={};F.matches.forEach(x=>{(byTeam[x.team]||(byTeam[x.team]=[])).push(x);});
-    const mrow=x=>`<label class="chk improw"><input type="checkbox" data-act="impFTog" data-k="m" data-i="${x.i}" ${x.sel?'checked':''}><span><b>${esc(x.label)}</b>${x.dup?`<small class="dupw">${tr('Déjà présent sur cet appareil')}</small>`:''}</span></label>`;
+    const mrow=x=>`<label class="chk improw"><input type="checkbox" data-act="impFTog" data-k="m" data-i="${x.i}" ${x.sel?'checked':''}><span><b>${esc(x.label)}</b>${x.dup?`<small class="dupw">${esc(x.dup)}</small>`:''}</span></label>`;
     return `<div class="sh"><h3>${tr('Contenu du fichier')}</h3>${close}</div>
       <p class="hint">${tr('Rien n’est modifié avant « Importer la sélection ». Ce qui écraserait ou doublerait des données de cet appareil est décoché.')}</p>
       ${F.teams.length?`<h2>${tr('Équipes et effectifs')}</h2><div class="card imp">${F.teams.map(t=>`<label class="chk improw"><input type="checkbox" data-act="impFTog" data-k="t" data-i="${t.i}" ${t.sel?'checked':''}><span><b>${esc(t.name)} · ${tr(t.n>1?'{N} joueurs':'{N} joueur').replace('{N}',t.n)}${t.seasons?' · '+tr(t.seasons>1?'{N} saisons':'{N} saison').replace('{N}',t.seasons):''}</b>${stTxt(t)}</span></label>`).join('')}</div>`:''}
       ${F.matches.length?`<h2>${tr('Matchs')}</h2>${Object.entries(byTeam).map(([tn,L])=>`${tn?`<p class="hint" style="margin:8px 0 2px"><b>${esc(tn)}</b></p>`:''}<div class="card imp">${L.map(mrow).join('')}</div>`).join('')}`:''}
+      ${F.empty?`<p class="hint">${tr(F.empty>1?'{N} matchs vides (sans point) ignorés':'1 match vide (sans point) ignoré').replace('{N}',F.empty)}</p>`:''}
       <div class="tools"><button class="btn" data-act="impFAll" data-v="1">${tr('Tout cocher')}</button><button class="btn" data-act="impFAll" data-v="0">${tr('Tout décocher')}</button></div>
       <div style="margin-top:12px"><button class="btn big primary" data-act="impFGo" ${nT+nM?'':'disabled'}>${tr('Importer la sélection')} (${nT+nM})</button></div>`;}
   if(ui.sheet==='impPick'&&ui.imp){const P=ui.imp,T=store.teams.filter(t=>!t.locked&&fc4(t.f4)===fc4(P.f4)),dt=P.dest==='new'?null:ensureSeasons(store.teams.find(t=>t.id===P.dest));
@@ -4228,7 +4268,8 @@ function sheetHTML(m,S){
       <div class="bench">${dt?dt.seasons.map(x=>`<button class="bchip ${P.seasonSel===x.id?'sel':''}" data-act="impSeason" data-id="${x.id}">${esc(x.name)}${x.closed?' 🔒':''}</button>`).join(''):''}<button class="bchip ${P.seasonSel==='new'?'sel':''}" data-act="impSeason" data-id="new">＋ Nouvelle saison${P.season?' « '+esc(P.season)+' »':''}</button></div>
       <h2>À importer</h2>
       <div class="card imp">${dt&&P.R.length?`<label class="chk improw"><input type="checkbox" data-act="impRost" ${P.rost&&miss?'checked':''} ${miss?'':'disabled'}><span><b>Effectif du fichier (${P.R.length} joueurs)</b>${miss?`<small>${miss>1?miss+' joueurs à ajouter':'1 joueur à ajouter'}</small>`:'<small class="dupw">Données déjà présentes</small>'}</span></label>`:''}
-        ${P.items.map((mm,i)=>{const dup=impDup(mm,P.dest);return `<label class="chk improw"><input type="checkbox" data-act="impTog" data-i="${i}" ${P.sel.includes(i)?'checked':''}><span><b>${esc(impLabel(mm))}</b>${dup?'<small class="dupw">Données déjà présentes</small>':''}</span></label>`;}).join('')}</div>
+        ${P.items.map((mm,i)=>{const dup=impDup(mm,P.dest);return `<label class="chk improw"><input type="checkbox" data-act="impTog" data-i="${i}" ${P.sel.includes(i)?'checked':''}><span><b>${esc(impLabel(mm))}</b>${dup?`<small class="dupw">${esc(impDupTxt(mm,dup))}</small>`:''}</span></label>`;}).join('')}</div>
+      ${P.empty?`<p class="hint">${tr(P.empty>1?'{N} matchs vides (sans point) ignorés':'1 match vide (sans point) ignoré').replace('{N}',P.empty)}</p>`:''}
       <div class="tools"><button class="btn" data-act="impAll" data-v="1">Tout cocher</button><button class="btn" data-act="impAll" data-v="0">Tout décocher</button></div>
       <p class="hint xp">Les joueurs des matchs sont rattachés à l'effectif de l'équipe de destination (même nom) ; les autres y sont ajoutés.</p>
       <div style="margin-top:12px"><button class="btn big primary" data-act="impGo" ${n?'':'disabled'}>Importer ${n} match${n>1?'s':''}</button></div>`;}
@@ -4675,6 +4716,9 @@ function settingsHTML(){const P=store.prefs,SEC={},sec=(id,title,inner)=>{SEC[id
       <label class="chk sw"><input type="checkbox" role="switch" data-pref="autoSeason" ${P.autoSeason?'checked':''}> Sauvegarde automatique de la saison</label></div>
       <div class="card dblk"><h3 class="cond">Importer</h3><p class="hint">Matchs, saisons ou effectifs (.vbcs) exportés depuis VolleyCoach. Un effectif qui ressemble à une équipe existante peut la remplacer. Sur Android, un fichier reçu (WhatsApp, e-mail, Fichiers) peut aussi être envoyé directement : Partager › VolleyCoach.</p>
       <div class="tools"><button class="btn" data-act="import">📂 Ouvrir une sauvegarde</button></div></div>
+      <div class="card dblk"><h3 class="cond">${tr('Ranger les matchs')}</h3>${(()=>{const g=dupGroups().length,s=smallMs().length;return `<p class="hint ${g||s?'warnc':''}">${g||s?[g?tr(g>1?'{N} doublons possibles':'1 doublon possible').replace('{N}',g):'',s?tr(s>1?'{N} matchs vides ou très courts':'1 match vide ou très court').replace('{N}',s):''].filter(Boolean).join(' · '):tr('Rien à ranger : ni doublon ni match vide.')}</p>`;})()}
+      <div class="tools"><button class="btn" data-act="dataClean">${tr('Ranger les matchs')}</button></div>
+      <p class="hint xp">${tr('Plusieurs appareils (téléphone, tablette) ? Chacun garde ses propres matchs. Choisissez un appareil principal et importez-y la sauvegarde complète des autres : les matchs déjà présents sont reconnus, une version plus complète remplace l’ancienne et les doublons sont proposés ici.')}</p></div>
       ${NATIVE?storeHTML():''}
       ${NATIVE?'':`<div class="card dblk">${D('Mise à jour',`<p class="hint">Version installée : ${APP_VERSION}. « Forcer la mise à jour » recharge la dernière version publiée sans passer par le cache du navigateur (vos données sont conservées). La vérification se fait à l’ouverture, au retour sur l’appli et toutes les 5 minutes.</p>`)}
       <p class="hint updst">${UPD.at?`Dernière vérification : ${UPD.at.toLocaleTimeString(dateLoc()==='fr'?'fr-FR':undefined,{hour:'2-digit',minute:'2-digit'})} · ${UPD.err?`échec (${esc(UPD.err)})`:`version publiée : ${esc(UPD.found)}`}`:'Aucune vérification pour l’instant.'}</p>
@@ -5239,7 +5283,7 @@ function coachHTML(){if(!['stats','seasons','team','settings'].includes(ui.ctab)
     const tabBar=`<div class="vtabs" role="tablist">${tabs.map(([k,l])=>`<button class="${sv===k?'on':''}" role="tab" data-act="statView" data-v="${k}">${l}</button>`).join('')}</div>`;
     const head=`<div class="card" style="margin:10px 0"><b class="cond" style="font-size:22px">${esc(m.season?`${m.team||'Équipe'} – ${m.seasonName||'Saison'}`:matchTitle(m))}</b>${m.season?' <span class="hint">(cumul des matchs archivés)</span>':view?' <span class="hint">(archive)</span>':' <span class="hint">(match en cours)</span>'}
       <div class="hint" style="margin:2px 0 0">${m.season?`${m.n} match${m.n>1?'s':''} du ${esc(fmtDate(m.date))} au ${esc(fmtDate(m.date2))} — ${S.wins.G} victoire${S.wins.G>1?'s':''}, ${S.wins.A} défaite${S.wins.A>1?'s':''}`:`${esc(fmtDate(m.date))}${m.num?' · match '+esc(m.num):''} — Sets ${S.wins.G}-${S.wins.A}${sc?' ('+sc+')':''}`}</div>
-      ${m.season?`<div class="tools" style="margin-top:6px"><button class="btn" data-act="seasonIncl"><span>☑ ${tr("Matchs inclus : {N}").replace("{N}",m.n+" / "+TA.length)}</span></button></div>${m.nonPro?`<p class="hint warnc" style="margin:6px 0 0">${m.nonPro>1?tr('{N} matchs hors Pro non inclus').replace('{N}',m.nonPro):tr('1 match hors Pro non inclus')} <button class="linkbtn" data-act="pro">VolleyCoach Pro</button></p>`:''}`:''}</div>`;
+      ${m.season?`<div class="tools" style="margin-top:6px"><button class="btn" data-act="seasonIncl"><span>☑ ${tr("Matchs inclus : {N}").replace("{N}",m.n+" / "+TA.length)}</span></button></div>${(()=>{const o=allM.filter(a=>seasonOf(a)!==curSeasonOfView&&ptsOf(a)).length;return o?`<p class="hint" style="margin:6px 0 0">${tr(o>1?'{N} autres matchs de l’équipe sont rangés dans d’autres saisons : choisissez-les dans le Périmètre.':'1 autre match de l’équipe est rangé dans une autre saison : choisissez-le dans le Périmètre.').replace('{N}',o)}</p>`:'';})()}${m.nonPro?`<p class="hint warnc" style="margin:6px 0 0">${m.nonPro>1?tr('{N} matchs hors Pro non inclus').replace('{N}',m.nonPro):tr('1 match hors Pro non inclus')} <button class="linkbtn" data-act="pro">VolleyCoach Pro</button></p>`:''}`:''}</div>`;
     body=`${scopeBar}${tabBar}${sv==='g'?progressHTML():sv==='v'?head+vmHTML(vML):head+statCols(m,S)}`;}
   else if(ct==='seasons'){const T=T0,so=seasonObj(),cur=so&&so.id===T.curSeason;
     if(!T.seasons.length)body=`<div class="card" style="margin-top:12px"><p>${tr('Aucune saison.')}</p><p class="hint">${tr('Une saison sera créée automatiquement avec le prochain match.')}</p></div>`;
@@ -5258,7 +5302,7 @@ function coachHTML(){if(!['stats','seasons','team','settings'].includes(ui.ctab)
     ${twinBanner()}
     <p class="hint xp">Les changements valent pour le match en cours et les suivants ; les matchs archivés gardent leur effectif.${tipB('roster')}</p>
     <div class="card" style="padding:0">${store.roster.slice().sort((a,b)=>a.n-b.n).map(p=>`<div class="prow lrow ${AT.locked?'':'pclick'}" ${AT.locked?'':`data-act="rEdit" data-id="${p.id}" role="button" tabindex="0"`}><span class="num ${rcls(p.postes[0])}">${p.n}</span><span class="who"><b>${esc(title(p.pre))} ${esc(p.nom)}</b><small>${p.postes.map(r=>ROLES[r]).join(' ou ')||'aucun poste'}</small></span>${AT.locked?'':'<span class="chev">›</span>'}</div>`).join('')}</div>
-    ${store.roster.length<6&&!AT.locked?`<div style="margin-top:10px"><button class="btn primary" data-act="rEdit" data-id="">＋ Ajouter un joueur</button></div>`:''}${store.roster.length>=MAX_ROSTER?`<p class="hint" style="margin-top:8px">Effectif complet (${MAX_ROSTER} maximum).</p>`:''}`;}
+    ${store.roster.length<6&&!AT.locked?`<div style="margin-top:10px"><button class="btn primary" data-act="rEdit" data-id="">＋ Ajouter un joueur</button></div>`:''}${store.roster.length>=MAX_ROSTER?`<p class="hint" style="margin-top:8px">Effectif complet (${MAX_ROSTER} maximum).</p>`:''}${AT.locked||ui.tuto?'':docsHTML(AT)}`;}
   else {body=settingsHTML();}
   const pg=ct==='settings'?SETSEC.find(x=>x[0]===ui.setPage):null,P0=store.prefs;
   const ask=P0.hints!==false&&!P0.hintsAsked&&P0.trialStart&&daysBetween(P0.trialStart,today())>=14?`<div class="card hintask"><b class="cond" style="font-size:20px">Vous connaissez l'appli maintenant ?</b><p class="hint">Les explications sous les écrans peuvent être masquées. Réglages › Général les réaffiche quand vous voulez.</p><div class="tools"><button class="btn primary" data-act="hintsOff">Masquer les explications</button><button class="btn" data-act="hintsKeep">Les garder</button></div></div>`:'';
@@ -5268,6 +5312,51 @@ function coachHTML(){if(!['stats','seasons','team','settings'].includes(ui.ctab)
 }
 // Partage : menu de partage du téléphone (WhatsApp, Fichiers…) si disponible, sinon enregistrement classique
 let SHARE=false;
+/* ============ V215 : DOCUMENTS D'ÉQUIPE (licences, certificats médicaux, autorisations…) ============ */
+// Fichiers rangés à part (trop lourds pour les données) : dossier docs/ de l'appli (natif) ou IndexedDB (navigateur) ;
+// l'équipe ne garde que la liste {id,name,type,size,t,pid}. Jamais inclus dans les partages ni les sauvegardes .vbcs (champs d'équipe choisis un par un).
+const DOC={urls:{}};
+const docNative=()=>NATIVE&&!!CAP().Filesystem;
+const docImg=d=>/^image\//.test(d.type||'');
+const DOC_INLINE=()=>!NATIVE||window.Capacitor.getPlatform()==='ios'; // PDF affiché dans l'appli (WKWebView, navigateur) ; Android : lecteur du téléphone
+function docFind(id){for(const t of store.teams||[]){const d=(t.docs||[]).find(x=>x.id===id);if(d)return d;}return null;}
+function docDb(){return DOC.db||(DOC.db=new Promise((res,rej)=>{const q=indexedDB.open('vc-docs',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);}));}
+function docIdb(mode,fn){return docDb().then(db=>new Promise((res,rej)=>{const tx=db.transaction('f',mode),r=fn(tx.objectStore('f'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error);}));}
+async function docPut(id,blob){if(docNative())await CAP().Filesystem.writeFile({path:'docs/'+id,data:await b64Of(blob),directory:'DATA',recursive:true});else await docIdb('readwrite',s=>s.put(blob,id));}
+async function docUrl(id){if(DOC.urls[id])return DOC.urls[id];let u;
+  if(docNative()){const F=CAP().Filesystem;await F.stat({path:'docs/'+id,directory:'DATA'});u=vUrl((await F.getUri({path:'docs/'+id,directory:'DATA'})).uri);}
+  else{const b=await docIdb('readonly',s=>s.get(id));if(!b)throw new Error('absent');u=URL.createObjectURL(b);}
+  return DOC.urls[id]=u;}
+function docDrop(ids){ids.forEach(id=>{const u=DOC.urls[id];if(u&&u.startsWith('blob:'))try{URL.revokeObjectURL(u);}catch(e){}delete DOC.urls[id];
+  if(docNative())CAP().Filesystem.deleteFile({path:'docs/'+id,directory:'DATA'}).catch(()=>{});else docIdb('readwrite',s=>s.delete(id)).catch(()=>{});});}
+// images et PDF affichés après le rendu (adresse lue de façon asynchrone, gardée en mémoire)
+function docFill(){document.querySelectorAll('[data-doc]').forEach(el=>{const id=el.dataset.doc;if(el._d===id)return;el._d=id;
+  docUrl(id).then(u=>{el.src=u;}).catch(()=>{const b=el.closest('.docth,.docbig');if(b)b.classList.add('miss');el.remove();});});}
+// photo de plus de 1,2 Mo : ramenée à 2400 px de côté (licence toujours lisible, 5 à 10 fois moins de place)
+function docShrink(f){return new Promise(res=>{if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size<1.2e6)return res(f);const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{try{const k=Math.min(1,2400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b&&b.size<f.size?b:f),'image/jpeg',0.86);}catch(e){res(f);}};
+  im.onerror=()=>{URL.revokeObjectURL(u);res(f);};im.src=u;});}
+const docExtn=d=>docImg(d)?(/png/.test(d.type)?'.png':/webp/.test(d.type)?'.webp':'.jpg'):'.pdf';
+async function docAddFiles(F){const t=activeTeam();if(!t||!F.length)return;let n=0;const bad=[];
+  for(const f of F){const pdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);
+    if(!f.size||!(pdf||/^image\//.test(f.type))){bad.push(f.name);continue;}if(f.size>30e6){toast(tr('« {N} » dépasse 30 Mo : non ajouté').replace('{N}',f.name),'warn');continue;}
+    try{const b=pdf?f:await docShrink(f),id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await docPut(id,b);
+      (t.docs=t.docs||[]).push({id,name:(f.name||'').replace(/\.[^.]+$/,'').slice(0,60)||tr('Document'),type:pdf?'application/pdf':(b.type||f.type),size:b.size,t:Date.now()});n++;}
+    catch(e){bad.push(f.name);}}
+  save();if(bad.length)toast(tr('{N} fichier(s) non ajouté(s) : photo ou PDF seulement').replace('{N}',bad.length),'warn');
+  if(n)toast(n>1?tr('{N} documents ajoutés').replace('{N}',n):tr('Document ajouté'),'ok');render();}
+// Ouvrir (Android : lecteur PDF du téléphone) ou partager (copie au bon nom dans le cache, puis menu de partage)
+async function docExt(id,how){const d=docFind(id);if(!d)return;
+  try{if(docNative()){const P=CAP();
+      if(how==='open'&&window.Capacitor.getPlatform()==='android'&&P.SaveAs&&P.SaveAs.view){const u=(await P.Filesystem.getUri({path:'docs/'+id,directory:'DATA'})).uri;try{await P.SaveAs.view({path:u,mime:d.type||'application/pdf'});return;}catch(e){if(!e||e.code!=='NO_APP')throw e;toast(tr('Aucune appli pour lire les PDF : choisissez où l’envoyer'),'warn');}}
+      const c=await P.Filesystem.copy({from:'docs/'+id,directory:'DATA',to:slug(d.name||'document')+docExtn(d),toDirectory:'CACHE'});await P.Share.share({title:d.name,files:[c.uri],dialogTitle:tr('Partager')});}
+    else window.open(await docUrl(id),'_blank');}
+  catch(e){if(!/cancel|annul/i.test(String(e&&(e.message||e.code)||e)))toast(tr('Impossible d’ouvrir ce document'),'warn');}}
+function docsHTML(t){const L=t.docs||[],who=id=>{const p=store.roster.find(x=>x.id===id);return p?`${p.n} · ${title(p.pre)} ${p.nom}`:'';};
+  return `<h2 id="docSec" style="margin-top:24px">${tr('Documents')} · ${L.length}</h2>
+    <p class="hint xp">${tr('Licences, certificats médicaux, autorisations : photos ou PDF. Ils restent sur cet appareil : ni partagés ni inclus dans les sauvegardes.')}</p>
+    ${L.length?`<div class="docgrid">${L.map(d=>`<button class="doct" data-act="docOpen" data-id="${d.id}"><span class="docth">${docImg(d)?`<img data-doc="${d.id}" alt="">`:'<b>PDF</b>'}</span><span class="docnm">${esc(d.name)}</span>${d.pid&&who(d.pid)?`<small>${esc(who(d.pid))}</small>`:''}</button>`).join('')}</div>`:''}
+    <div style="margin-top:10px"><button class="btn primary" data-act="docAdd">📎 ${tr('Ajouter un document')}</button></div>`;}
 const b64Of=data=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(data instanceof Blob?data:new Blob([data]));});
 // Partage du système (WhatsApp, e-mail, Drive, Fichiers…) : fichier écrit dans le cache de l'appli puis transmis
 async function nativeSave(filename,data){const P=CAP();if(!P.Filesystem||!P.Share)return false;
@@ -5633,8 +5722,34 @@ function exportPDF(m,o){const PID=o&&o.pid; // V199 : o.pid = PDF d'un seul joue
   saveFile(m.season?`stats_saison_${today()}.pdf`:`stats_${slug(m.opp||'match')}_${m.date||''}.pdf`,doc.output('blob'));
 }
 function lean(m){const c=JSON.parse(JSON.stringify(m));delete c.redo;delete c.pend;return c;}
+// V215 : rangement des matchs. Points / actions d'un match ; une séance sans point n'est jamais archivée
+const ptsOf=m=>((m&&m.ev)||[]).filter(e=>e.t==='pt').length;
+const stsOf=m=>((m&&m.ev)||[]).reduce((a,e)=>a+(e.t==='pt'&&e.st?e.st.length:0),0);
+// saison d'un match : la sienne si elle existe dans l'équipe, sinon celle de même nom (sNames : id → nom dans le fichier importé),
+// sinon celle d'un match de l'équipe le même jour, sinon la saison en cours
+function seasonFor(tid,mm,sNames){const t=ensureSeasons(store.teams.find(x=>x.id===tid));if(!t)return mm.seasonId||null;
+  if(mm.seasonId&&t.seasons.some(s=>s.id===mm.seasonId))return mm.seasonId;
+  const nm=sNames&&mm.seasonId&&sNames[mm.seasonId],byN=nm&&t.seasons.find(s=>s.name.toLowerCase()===String(nm).toLowerCase());if(byN)return byN.id;
+  const d=sameDay(tid,mm.date,mm.id).find(a=>a.seasonId&&t.seasons.some(s=>s.id===a.seasonId));if(d)return d.seasonId;
+  if(!t.seasons.length)seasonNew(t);return t.curSeason;}
+// matchs archivés de l'équipe à cette date, avec des points (hors match skip)
+function sameDay(tid,date,skip){return store.arch.filter(a=>a.id!==skip&&teamOf(a)===tid&&a.date===date&&ptsOf(a));}
+// exclusions de saison qui visent des matchs disparus
+function pruneExcl(){const ids=new Set(store.arch.map(a=>a.id));(store.teams||[]).forEach(t=>(t.seasons||[]).forEach(s=>{if(Array.isArray(s.excl)){s.excl=s.excl.filter(i=>ids.has(i));if(!s.excl.length)delete s.excl;}}));}
+// match de l'appareil qui semble être le même que mm : même identifiant, saisies qui se recouvrent dans le temps, ou même date et même adversaire
+// (tid : seulement parmi les matchs de cette équipe, sauf même identifiant)
+function dupOf(mm,tid){const sm=mgSpan(mm),L=[store.cur].concat(store.arch).filter(a=>a&&ptsOf(a)&&!isDemoTeam(teamOf(a)));return L.find(a=>a.id===mm.id)||L.find(a=>(tid==null||teamOf(a)===tid)&&a.date===mm.date&&(()=>{const sa=mgSpan(a);
+  return (sm&&sa&&sa[0]-MG_TOL<=sm[1]&&sm[0]-MG_TOL<=sa[1])||(mgNorm(a.opp)!==''&&mgNorm(a.opp)===mgNorm(mm.opp));})())||null;}
+// doublons possibles dans l'archive (≥ 5 points) : même équipe et même date, ou saisies qui se recouvrent dans le temps
+const SMALL_PTS=5;
+function dupGroups(){const L=store.arch.filter(a=>ptsOf(a)>=SMALL_PTS&&!isDemoTeam(teamOf(a))),G=[],seen=new Set();
+  L.forEach(a=>{if(seen.has(a.id))return;const sa=mgSpan(a),g=[a].concat(L.filter(b=>b!==a&&!seen.has(b.id)&&teamOf(b)===teamOf(a)&&(b.date===a.date||(()=>{const sb=mgSpan(b);return sa&&sb&&sb[0]-MG_TOL<=sa[1]&&sa[0]-MG_TOL<=sb[1];})())));
+    if(g.length>1){g.forEach(x=>seen.add(x.id));const sp=g.map(mgSpan);G.push({ms:g,time:sp.every(Boolean)&&sp.some((x,i)=>sp.some((y,j)=>j!==i&&y[0]-MG_TOL<=x[1]&&x[0]-MG_TOL<=y[1]))});}});return G;}
+const smallMs=()=>store.arch.filter(a=>ptsOf(a)<SMALL_PTS&&!isDemoTeam(teamOf(a)));
+function dcRemove(ids){const X=new Set(ids);store.arch=store.arch.filter(a=>!X.has(a.id));(store.vids||[]).forEach(r=>{if(X.has(r.mid))delete r.mid;});if(X.has(ui.coachView))ui.coachView=null;pruneExcl();save();}
+function oppAskFor(id){const a=store.arch.find(x=>x.id===id);if(a&&!String(a.opp||'').trim()&&!ui.tuto){ui.oppAsk=id;ui.sheet='oppAsk';}}
 function archiveCur(){
-  const c=store.cur;if(!c.ev.length||c.id===DEMO_CUR.id||isDemoTeam(c.teamId||store.teamId))return; // équipe d'exemple : rien n'est archivé
+  const c=store.cur;if(!ptsOf(c)||c.id===DEMO_CUR.id||isDemoTeam(c.teamId||store.teamId))return; // équipe d'exemple : rien n'est archivé
   const k=store.arch.findIndex(a=>a.id===c.id);const l=lean(c);if(!l.seasonId){const t=activeTeam();if(t){if(!ensureSeasons(t).seasons.length)seasonNew(t);l.seasonId=t.curSeason;}}
   if(k>=0)store.arch[k]=l;else store.arch.unshift(l);
 }
@@ -5916,8 +6031,9 @@ const A={
     if(ui.tuto){ui.coach=true;ui.screen='coach';ui.ctab='stats';const a=tDemo();ui.coachView=a?a.id:null;ui.fxSet=null;ui.statView='p';return;}
     if(isDemoTeam()){if(store.cur.id===DEMO_CUR.id&&replay(store.cur).phase==='over'){store.demo=null;store.cur=demoCur();save();ui.sheet=null;toast('Nouveau match d’exercice : 0-0','ok');return;}toast('Team Earth est une équipe d’exemple : elle ne peut pas servir à saisir un match.','warn');return;}
     if(!store.cur.ev.length)return;if(!d.force&&ui.confirm!=='end'){ui.confirm='end';return 'keep';}ui.confirm=null;
+    if(!ptsOf(store.cur)){store.cur=newMatch(store.cur,store.roster);save();ui.sheet=null;toast(tr('Aucun point joué : rien à archiver, nouvelle feuille prête'),'ok');return;} // V215
     const id=store.cur.id;store.cur.ended=true;archiveCur();store.cur=newMatch(store.cur,store.roster);save();
-    ui.toStats=false;ui.coach=true;ui.screen='coach';ui.ctab='stats';ui.coachView=id;ui.fxSet=null;ui.statView='p';ui.sheet=null;window.scrollTo(0,0);toast('Match terminé et archivé : voici ses statistiques','ok');},
+    ui.toStats=false;ui.coach=true;ui.screen='coach';ui.ctab='stats';ui.coachView=id;ui.fxSet=null;ui.statView='p';ui.sheet=null;window.scrollTo(0,0);toast('Match terminé et archivé : voici ses statistiques','ok');oppAskFor(id);},
   newMatch(){if(isDemoTeam()&&!ui.tuto){toast('Team Earth est une équipe d’exemple : elle ne peut pas servir à saisir un match.','warn');return;}if(ui.tuto){if(!tFresh())return;ui.confirm=null;ui.coach=false;ui.screen='setup';ui.sheet=null;return;}if(ui.confirm!=='new'){ui.confirm='new';return 'keep';}archiveCur();store.cur=newMatch(store.cur,store.roster);save();ui.screen='setup';ui.sheet=null;toast('Match archivé, nouvelle feuille prête','ok');},
   // 6 de départ : réglage du set (avant le 1er set, c'est aussi le réglage de base du match) ; en cours de set : option tactique
   libPos(d){const v=+d.v;if(ui.screen==='lineup'&&ui.draft){ui.draft.lp=v;if(!replay(store.cur).sets.length){store.cur.libPos=v;save();}return;}tacApply({t:'tac',lp:v});},
@@ -6307,9 +6423,20 @@ const A={
   pdf(d){if(!shareOk(d.id)){ui.sheet='pro';return;}const m=d.id==='season'?(statArch().length?seasonMatch():null):d.id?store.arch.find(a=>a.id===d.id):store.cur;if(m)exportPDF(m);return 1;},
   seasonJson(){if(!shareOk('season')){ui.sheet='pro';return;}const tj=shareTeam(store.teamId,teamArch());saveFile(`saison_${today()}.vbcs`,JSON.stringify(Object.assign({app:APPID,v:1,type:'saison',team:(activeTeam()||{}).name,season:(seasonObj()||{}).name,exported:new Date().toISOString(),arch:teamArch()},tj?{teams:[tj]}:{})));return 1;},
   mergeYes(){if(!isPro()){ui.sheet='pro';toast('La fusion des saisies fait partie de VolleyCoach Pro','warn');return;}ui.sheet='merge2';},
+  oppOk(){const a=store.arch.find(x=>x.id===ui.oppAsk),v=(($('#oppIn')||{}).value||'').trim();if(!v){toast(tr('Indiquez un nom'),'warn');return 'keep';}if(a){a.opp=v;save();}ui.oppAsk=null;ui.sheet=null;},
+  dataClean(){ui.dcSel=null;ui.confirm=null;ui.sheet='dataClean';},
+  dcTog(d){const s=ui.dcSel||(ui.dcSel={});s[d.id]=!s[d.id];},
+  dcDel(d){const key='dcDel:'+d.id;if(ui.confirm!==key){ui.confirm=key;return 'keep';}ui.confirm=null;dcRemove([d.id]);toast(tr('Match supprimé'),'ok');},
+  dcSmall(){const s=ui.dcSel||{},ids=smallMs().filter(a=>s[a.id]).map(a=>a.id);if(!ids.length)return;if(ui.confirm!=='dcSmall'){ui.confirm='dcSmall';return 'keep';}ui.confirm=null;dcRemove(ids);toast(tr(ids.length>1?'{N} matchs supprimés':'1 match supprimé').replace('{N}',ids.length),'ok');},
+  // fusion de deux doublons : base = la saisie la plus riche ; saison et équipe = celles du match créé en premier (le direct, en général)
+  dcMerge(d){const g=dupGroups()[+d.i];if(!g||g.ms.length!==2)return;if(!isPro()){ui.sheet='pro';toast('La fusion des saisies fait partie de VolleyCoach Pro','warn');return;}
+    const [a,b]=g.ms.slice().sort((x,y)=>stsOf(y)-stsOf(x)||ptsOf(y)-ptsOf(x)),first=[a,b].map(x=>({x,k:parseInt(x.id,36)})).sort((p,q)=>(p.k||0)-(q.k||0))[0].x;
+    ui.mergeQ={imp:lean(b),where:'arch',id:a.id,by:g.time?'time':'name',drop:b.id,season:first.seasonId,order:first.order};ui.sheet='merge2';},
   mergeNo(){const q=ui.mergeQ;ui.mergeQ=null;ui.sheet=null;if(!q)return;const c=JSON.parse(JSON.stringify(q.imp));c.id='m'+Date.now().toString(36);store.arch.push(c);vrefSync();store.arch.sort((a,b)=>String(b.date).localeCompare(String(a.date)));save();toast('Match importé en doublon dans l’archive','ok');},
   mergeGo(d){if(!isPro()){ui.sheet='pro';toast('La fusion des saisies fait partie de VolleyCoach Pro','warn');return;}const q=ui.mergeQ;ui.mergeQ=null;ui.sheet=null;if(!q)return;const loc=q.where==='cur'?store.cur:store.arch.find(a=>a.id===q.id);if(!loc)return;
-    const {m,rep}=mergeMatches(loc,q.imp,d.v);if(q.where==='cur'){m.pend=store.cur.pend||[];store.cur=m;}else{const k=store.arch.findIndex(a=>a.id===q.id);store.arch[k]=m;}save();
+    const {m,rep}=mergeMatches(loc,q.imp,d.v);if(q.where==='cur'){m.pend=store.cur.pend||[];store.cur=m;}else{const k=store.arch.findIndex(a=>a.id===q.id);store.arch[k]=m;}
+    if(q.drop){if(q.season)m.seasonId=q.season;if(q.order!=null)m.order=q.order;if(!m.opp&&q.imp.opp)m.opp=q.imp.opp;(store.vids||[]).forEach(r=>{if(r.mid===q.drop)r.mid=m.id;});if(m.vid==null&&q.imp.vid)m.vid=q.imp.vid;store.arch=store.arch.filter(a=>a.id!==q.drop);pruneExcl();} // V215 : doublon fusionné puis retiré
+    save();
     ui.alert=['Fusion terminée.',mergeReport(rep,d.v)];ui.alertFixes=[];ui.alertMode=null;ui.alertClose='Fermer';},
   methodOpen(){ui.sheet='method';},
   theme(d){store.prefs.theme=d.v==='light'||d.v==='dark'?d.v:'auto';save();},
@@ -6403,7 +6530,7 @@ const A={
     else if(d.k==='csv'){const m=w==='season'?seasonMatch():(w?store.arch.find(a=>a.id===w):store.cur);if(m)exportCSV(m);}
     else if(d.k==='sum'){const m=w?store.arch.find(a=>a.id===w):store.cur;if(m)exportSummaryPDF(m);}
     else if(w==='season'){A.seasonJson();}
-    else{const m=w?store.arch.find(a=>a.id===w):store.cur;if(m){const tj=shareTeam(m.teamId,[m]);saveFile(`match_${slug(m.opp||'match')}_${m.date||today()}.vbcs`,JSON.stringify(Object.assign({app:APPID,v:1,exported:new Date().toISOString(),arch:[lean(m)]},tj?{teams:[tj]}:{})));}}
+    else{const m=w?store.arch.find(a=>a.id===w):store.cur;if(m&&!ptsOf(m)){toast(tr('Ce match ne contient aucun point : rien à partager'),'warn');}else if(m){const tj=shareTeam(m.teamId,[m]);saveFile(`match_${slug(m.opp||'match')}_${m.date||today()}.vbcs`,JSON.stringify(Object.assign({app:APPID,v:1,exported:new Date().toISOString(),arch:[lean(m)]},tj?{teams:[tj]}:{})));}}
     setTimeout(()=>{SHARE=false;},4000);},
   expOpen(){ui.exp={mode:'all',teams:{},seasons:{},off:{},open:{}};store.teams.filter(t=>!t.locked).forEach(t=>{ui.exp.teams[t.id]=t.id===store.teamId;});ui.sheet='expPick';},
   expMode(d){if(ui.exp)ui.exp.mode=d.v;},
@@ -6429,13 +6556,17 @@ const A={
     else{const L=[...new Set(sel.map(x=>x.t))];saveFile(`saisons_${today()}.vbcs`,JSON.stringify(Object.assign(pack(L,sel.flatMap(x=>x.ms)),{teams:L.map(t=>({name:t.name,gender:t.gender,f4:t.f4||undefined,roster:rost(t),seasons:sel.filter(x=>x.t===t).map(x=>x.so)}))})));}
     setTimeout(()=>{SHARE=false;},4000);ui.sheet=null;ui.exp=null;return 1;},
   shareAll(){SHARE=true;A.json();setTimeout(()=>{SHARE=false;},4000);},
+  docAdd(){if(isDemoTeam()){toast('Équipe d’exemple : non modifiable','warn');return 1;}$('#docFile').click();return 1;},
+  docOpen(d){ui.docId=d.id;ui.sheet='docView';},
+  docExt(d){docExt(d.id,d.how);return 1;},
+  docDel(d){const key='ddel:'+d.id;if(ui.confirm!==key){ui.confirm=key;return 'keep';}const t=activeTeam();if(t&&t.docs){t.docs=t.docs.filter(x=>x.id!==d.id);if(!t.docs.length)delete t.docs;}docDrop([d.id]);save();ui.sheet=null;toast(tr('Document supprimé'));},
   teamShare(){if(!isPro()){ui.sheet='pro';return;}SHARE=true;A.teamJson({id:store.teamId});setTimeout(()=>{SHARE=false;},4000);},
   teamPick(){ui.treeOpen=false;ui.sheet='teamPick';},
   teamSel(){ui.treeOpen=false;ui.confirm=null;ui.sheet='teamPick';}, // V196 : appui sur le bandeau d'équipe
   teamUse(d){if(d.id===store.teamId)return;const key='tuse:'+d.id;if(!d.force&&store.cur.ev.length&&ui.confirm!==key){ui.confirm=key;return 'keep';}ui.sheet=null;
     if(switchTeam(d.id))toast(`Équipe active : ${activeTeam().name}`,'ok');},
   teamNew(){ui.teamEdit='new';ui.newName='';ui.newGender=ui.newGender||'F';ui.newF4=0;ui.sheet='teamName';},
-  impDest(d){const P=ui.imp;if(!P)return;P.dest=d.id;impSeasonDefault(P);P.sel=P.items.map((mm,i)=>impDup(mm,P.dest)?-1:i).filter(i=>i>=0);},
+  impDest(d){const P=ui.imp;if(!P)return;P.dest=d.id;impSeasonDefault(P);P.sel=P.items.map((mm,i)=>impSelOk(mm,P.dest)?i:-1).filter(i=>i>=0);},
   impSeason(d){if(ui.imp)ui.imp.seasonSel=d.id;},
   impTog(d){const P=ui.imp;if(!P)return;const i=+d.i,k=P.sel.indexOf(i);if(k<0)P.sel.push(i);else P.sel.splice(k,1);},
   impRost(){if(ui.imp)ui.imp.rost=!ui.imp.rost;},
@@ -6449,18 +6580,21 @@ const A={
     if(!t)return;ensureSeasons(t);
     let sid=P.seasonSel==='new'&&P.dest==='new'?t.curSeason:P.seasonSel;
     if(sid==='new'){const so={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:P.season||tr('Saison importée'),closed:true};t.seasons.push(so);sid=so.id;}
-    const R=t.id===store.teamId?store.roster:(t.roster||(t.roster=[]));let added=0,n=0,full=false;
+    const R=t.id===store.teamId?store.roster:(t.roster||(t.roster=[]));let added=0,n=0,full=false,same=0;const nid=new Set();
     const add=p=>{if(R.length>=MAX_ROSTER){full=true;return null;}let id=String(p.id);if(R.some(q=>q.id===id))id='r'+p.n+'_'+Math.random().toString(36).slice(2,6);
       const np={id,n:p.n,nom:p.nom||'',pre:p.pre||'',postes:(p.postes||[]).filter(r=>ROLES[r])};R.push(np);added++;return np;};
     if(P.dest!=='new'&&P.rost)P.R.forEach(p=>{if(!impFind(R,p))add(p);});
     P.sel.slice().sort((a,b)=>a-b).forEach(i=>{const c=JSON.parse(JSON.stringify(P.items[i])),map={};
       impRoster(c).forEach(p=>{const q=impFind(R,p)||add(p);if(q&&q.id!==p.id)map[p.id]=q.id;});
       const o=Object.keys(map).length?remapIds(c,map):c;
-      if(store.cur.id===o.id||store.arch.some(a=>a.id===o.id))o.id=o.id+'-'+Date.now().toString(36)+n;
-      o.teamId=t.id;o.team=t.name;o.seasonId=sid;o.f4=fc4(P.f4);delete o.order;store.arch.push(o);n++;});
+      // V215 : même identifiant = même match : remplacé s'il est plus complet dans le fichier, sinon laissé tel quel (plus de copie)
+      const k=store.arch.findIndex(a=>a.id===o.id);
+      if(k>=0){const x=store.arch[k];if(ptsOf(o)>ptsOf(x)){Object.assign(o,{teamId:x.teamId,team:x.team,seasonId:x.seasonId,f4:x.f4});if(x.order!=null)o.order=x.order;else delete o.order;store.arch[k]=o;n++;}else same++;return;}
+      if(store.cur.id===o.id){if(ptsOf(store.cur)){same++;return;}store.cur.id=Date.now().toString(36)+'c';}
+      o.teamId=t.id;o.team=t.name;o.seasonId=sid;o.f4=fc4(P.f4);delete o.order;store.arch.push(o);nid.add(o.id);n++;});
     store.arch.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
     ui.imp=null;ui.sheet=null;vrefSync();save();
-    toast(tr(n>1?'{N} matchs importés':'1 match importé').replace('{N}',n)+' · '+t.name+(added?' · '+tr(added>1?'{N} joueurs ajoutés':'1 joueur ajouté').replace('{N}',added):''),'ok');if(full)toast("Effectif complet : certains joueurs n'ont pas été ajoutés",'warn');},
+    toast((n?tr(n>1?'{N} matchs importés':'1 match importé').replace('{N}',n):tr('Aucun match importé'))+' · '+t.name+(same?' · '+tr(same>1?'{N} déjà présents':'1 déjà présent').replace('{N}',same):'')+(added?' · '+tr(added>1?'{N} joueurs ajoutés':'1 joueur ajouté').replace('{N}',added):''),'ok');if(full)toast("Effectif complet : certains joueurs n'ont pas été ajoutés",'warn');impDupCheck(nid);},
   teamGender(d){const t=activeTeam();if(t&&!t.locked){t.gender=d.v;save();}},
   gFilt(d){store.prefs.gFilt=d.v||'';ui.tsOpen='team';save();},
   tsOpen(d){ui.tsOpen=ui.tsOpen===d.v?null:d.v;},
@@ -6479,6 +6613,7 @@ const A={
     if(d.id===store.teamId){ // équipe active : on bascule sur une autre (ou une nouvelle équipe vide), le match en cours est abandonné
       let other=store.teams.find(t=>t.id!==d.id);if(!other){other={id:'t'+Date.now().toString(36),name:'Mon équipe',roster:[],gender:'F'};store.teams.push(other);}
       store.cur.ev=[];store.teamId=other.id;store.roster=other.roster;store.cur=newMatch(null,store.roster);store.cur.team=other.name;store.cur.teamId=other.id;ui.coachView=null;ui.fxSet=null;ui.seasonSel=null;}
+    const dt=store.teams.find(t=>t.id===d.id);if(dt&&dt.docs)docDrop(dt.docs.map(x=>x.id)); // V215 : fichiers joints supprimés avec l'équipe
     store.arch=store.arch.filter(a=>teamOf(a)!==d.id);store.teams=store.teams.filter(t=>t.id!==d.id);save();toast('Équipe supprimée');},
   teamJson(d){save();const t=store.teams.find(x=>x.id===d.id);if(!t)return;
     saveFile(`effectif-${slug(t.name)}_${today()}.vbcs`,JSON.stringify({app:APPID,type:'effectif',v:1,team:t.name,exported:new Date().toISOString(),roster:t.roster},null,1));return 1;},
@@ -6505,7 +6640,7 @@ const A={
   teamImport(){ui.importTeamsOnly=true;pickImport();return 1;},
   resume(d){if(isDemoTeam()){toast('Équipe d’exemple : les matchs se consultent seulement','warn');return;}const key='res:'+d.id;if(ui.confirm!==key){ui.confirm=key;return 'keep';}
     const k=store.arch.findIndex(a=>a.id===d.id);if(k<0)return;const m=store.arch.splice(k,1)[0];archiveCur();m.redo=[];store.cur=m;save();ui.screen=null;ui.coachView=null;ui.sheet=null;toast('Match repris','ok');},
-  del(d){if(isDemoTeam())return;const key='del:'+d.id;if(ui.confirm!==key){ui.confirm=key;return 'keep';}store.arch=store.arch.filter(a=>a.id!==d.id);if(ui.coachView===d.id)ui.coachView=null;if(ui.sheet==='archMore')ui.sheet=null;save();toast('Match supprimé');},
+  del(d){if(isDemoTeam())return;const key='del:'+d.id;if(ui.confirm!==key){ui.confirm=key;return 'keep';}store.arch=store.arch.filter(a=>a.id!==d.id);pruneExcl();if(ui.coachView===d.id)ui.coachView=null;if(ui.sheet==='archMore')ui.sheet=null;save();toast('Match supprimé');},
 };
 // Effectif importé : lecture, application à une équipe, création d'une équipe
 function newTeamFrom(name,R){let nm=name||'Équipe importée',i=2;while(store.teams.some(t=>t.name===nm))nm=`${name||'Équipe importée'} (${i++})`;
@@ -6593,6 +6728,7 @@ document.addEventListener('input',e=>{
   // curseurs des réglages vidéo (V183) : valeur affichée, aperçu du bandeau et montage du lecteur mis à jour sans rendu
   if(t.dataset.vs&&t.type==='range'){vsSet(t.dataset.vs,+t.value);const [g,k]=t.dataset.vs.split('.'),b=document.getElementById('vs-'+g+'-'+k);if(b)b.textContent=vsFmt(g,k,VS()[g][k]);ovPreview();if(ui.sheet==='vauto')vautoApply();return;}
   if(t.dataset.archopp!==undefined){const a=store.arch.find(x=>x.id===t.dataset.archopp);if(a){a.opp=t.value;save();}return;} // V207 : nom de l'adversaire modifiable dans Saisons
+  if(t.dataset.docname!==undefined){const d=docFind(t.dataset.docname);if(d){d.name=t.value.slice(0,60);save();}return;} // V215
   if(t.dataset.x!==undefined){m.extras[+t.dataset.x][t.dataset.f]=t.value;save();}
   else if(t.dataset.f){m[t.dataset.f]=t.value;save();if(t.dataset.f==='opp'){const g=document.getElementById('cmpGo');if(g)g.classList.toggle('oppno',!t.value.trim());}} // V207 : bouton rouge tant que l'adversaire est vide
 });
@@ -6625,6 +6761,8 @@ document.addEventListener('change',e=>{
   if(t.dataset&&t.dataset.scope2!==undefined){ui.fxSet=null;ui.coachView=t.value;if(ui.statView==='g'&&t.value!=='season')ui.statView='p';render();return;}
   if(t.dataset&&t.dataset.archseason!==undefined){const a=store.arch.find(x=>x.id===t.dataset.archseason);if(a){a.seasonId=t.value;delete a.order;save();toast('Match déplacé','ok');}render();return;}
   if(t.dataset&&t.dataset.archopp!==undefined){render();return;}
+  if(t.dataset&&t.dataset.docname!==undefined){const d=docFind(t.dataset.docname);if(d&&!d.name.trim()){d.name=tr('Document');save();}render();return;}
+  if(t.dataset&&t.dataset.docpid!==undefined){const d=docFind(t.dataset.docpid);if(d){if(t.value)d.pid=t.value;else delete d.pid;save();}render();return;}
   if(t.dataset&&t.dataset.matchsel!==undefined){ui.coachView=t.value;ui.fxSet=null;render();return;}
   if(t.dataset&&(t.dataset.x!==undefined||t.dataset.f))render();
 });
@@ -6712,8 +6850,13 @@ setTimeout(checkShared,300);
 // Import à la carte (fichier de match ou de saison) : équipe de destination (ou nouvelle équipe), saison, matchs et effectif à cocher.
 // Les joueurs des matchs sont rattachés à l'effectif de destination (même nom ; même numéro si le nom manque), les autres y sont ajoutés.
 function impRoster(m){return Array.isArray(m&&m.roster)?m.roster:[];}
-function impDup(mm,dest){if(store.cur.id===mm.id||store.arch.some(a=>a.id===mm.id))return true;if(dest==='new')return false;
-  return [store.cur].concat(store.arch).some(a=>a&&a.id!==mm.id&&(a.ev||[]).length&&teamOf(a)===dest&&a.date===mm.date&&mgNorm(a.opp)!==''&&mgNorm(a.opp)===mgNorm(mm.opp));}
+// V215 : match de l'appareil qui double mm (même identifiant, ou même équipe de destination et même date avec recouvrement horaire ou même adversaire)
+function impDup(mm,dest){const a=dupOf(mm,dest==='new'?'\u0000':dest);return a||null;}
+// coché d'office : match absent, ou même match plus complet dans le fichier
+const impSelOk=(mm,dest)=>{const a=impDup(mm,dest);return !a||(a.id===mm.id&&ptsOf(mm)>ptsOf(a));};
+function impDupTxt(mm,a){return a.id===mm.id&&ptsOf(mm)>ptsOf(a)?tr('Plus complet que celui de cet appareil ({N} points) : il le remplace').replace('{N}',ptsOf(a)):a.id===mm.id?tr('Déjà présent sur cet appareil'):tr('Semble être le même match que « {M} » ({N} points) : importé à côté, à fusionner ensuite').replace('{M}',(a.opp||tr('Adversaire'))+' · '+fmtDate(a.date)).replace('{N}',ptsOf(a));}
+// après un import : doublons possibles avec les matchs ajoutés → fiche « Ranger les matchs »
+function impDupCheck(ids){if(!ids.size||ui.sheet)return;if(dupGroups().some(g=>g.ms.some(a=>ids.has(a.id)))){ui.sheet='dataClean';setTimeout(()=>toast(tr('Doublons possibles : vérifiez-les ci-dessous'),'warn'),50);}}
 function impRosterOf(id){const t=store.teams.find(x=>x.id===id);return !t?[]:t.id===store.teamId?store.roster:(t.roster||[]);}
 function impFind(R,p){const k=normName(p);return (k&&R.find(q=>normName(q)===k))||(!k&&R.find(q=>q.n===p.n))||null;}
 function impSeasonDefault(P){if(P.dest==='new'){P.seasonSel='new';return;}const t=ensureSeasons(store.teams.find(x=>x.id===P.dest));
@@ -6726,8 +6869,8 @@ function impPlan(d,list){
   const f4=fc4((list.find(x=>x&&x.f4)||{}).f4),okT=t=>!t.locked&&fc4(t.f4)===f4;
   let dest=(store.teams.find(t=>okT(t)&&t.name.toLowerCase()===src.toLowerCase())||{}).id;
   if(!dest){let best=null;store.teams.forEach(x=>{if(!okT(x))return;const r=rosterSim(R,impRosterOf(x.id));if(r.v>=0.5&&(!best||r.v>best.v))best={id:x.id,v:r.v};});dest=best?best.id:R.length?'new':((store.teams.find(t=>okT(t)&&t.id===store.teamId)||store.teams.find(okT)||{}).id||'new');}
-  const P={src,season:String(d.season||''),R,items:list.map(lean),dest,rost:true,f4};impSeasonDefault(P);
-  P.sel=P.items.map((mm,i)=>impDup(mm,P.dest)?-1:i).filter(i=>i>=0);return P;}
+  const P={src,season:String(d.season||''),R,items:list.filter(ptsOf).map(lean),dest,rost:true,f4};P.empty=list.length-P.items.length;impSeasonDefault(P);
+  P.sel=P.items.map((mm,i)=>impSelOk(mm,P.dest)?i:-1).filter(i=>i>=0);return P;}
 // Aperçu d'une sauvegarde complète (V180) : une ligne par équipe (effectif, saisons) et par match, cochée sauf si elle
 // doublerait des données de l'appareil (match déjà présent, effectif identique) ou remplacerait un effectif existant
 // V203 : équipe jointe aux données partagées (match, saison) : effectif et réglages, sans ses saisons ; à l'import, l'aperçu propose de l'ajouter ou la reconnaît
@@ -6739,12 +6882,13 @@ function impFullPlan(d){
     let best=null;store.teams.forEach(x=>{if(x.locked)return;const r=rosterSim(R,rosterOfT(x));if(r.v>=0.5&&(!best||r.v>best.v))best={id:x.id,name:x.name,v:r.v};});
     const same=best&&JSON.stringify(R)===JSON.stringify(rosterOfT(store.teams.find(x=>x.id===best.id)));
     const st=same?'same':best?'replace':'new';return {i,name:t.name||'Équipe importée',n:R.length,seasons:(t.seasons||[]).length,st,with:best&&best.name,wid:best&&best.id,sel:st==='new',id:t.id};});
-  const list=(d.arch||[]).concat(d.cur&&Array.isArray(d.cur.ev)&&d.cur.ev.length?[d.cur]:[]).filter(mm=>mm&&mm.id&&Array.isArray(mm.ev)&&mm.teamId!=='t-earth');
-  const matches=list.map((mm,i)=>{const dup=store.cur.id===mm.id||store.arch.some(a=>a.id===mm.id);const t=inc.find(x=>x.id&&x.id===mm.teamId)||inc.find(x=>x.name===mm.team);
-    return {i,mm,label:impLabel(mm),team:t?t.name:(mm.team||''),dup,sel:!dup};});
-  if(!teams.length&&!matches.length)return null;return {d,teams,matches};}
+  const list0=(d.arch||[]).concat(d.cur&&Array.isArray(d.cur.ev)&&d.cur.ev.length?[d.cur]:[]).filter(mm=>mm&&mm.id&&Array.isArray(mm.ev)&&mm.teamId!=='t-earth'),list=list0.filter(ptsOf);
+  // V215 : matchs vides écartés ; doublon reconnu aussi par date et adversaire ou recouvrement horaire ; version plus complète cochée
+  const matches=list.map((mm,i)=>{const a=dupOf(mm);const t=inc.find(x=>x.id&&x.id===mm.teamId)||inc.find(x=>x.name===mm.team);
+    return {i,mm,label:impLabel(mm),team:t?t.name:(mm.team||''),dup:a?impDupTxt(mm,a):'',sel:!a||(a.id===mm.id&&ptsOf(mm)>ptsOf(a))};});
+  if(!teams.length&&!matches.length)return null;return {d,teams,matches,empty:list0.length-list.length};}
 // match gardé dont l'équipe est décochée : rattaché à l'équipe équivalente de l'appareil, sinon son équipe (nouvelle) est importée quand même
-function impFullData(F){const d=Object.assign({},F.d),keepM=new Set(F.matches.filter(x=>x.sel).map(x=>x.mm.id)),to={};
+function impFullData(F){const d=Object.assign({},F.d),keepM=new Set(F.matches.filter(x=>x.sel).map(x=>x.mm.id)),to={};d.sNames={};(F.d.teams||[]).forEach(t=>((t&&t.seasons)||[]).forEach(x=>{if(x&&x.id)d.sNames[x.id]=x.name;}));
   F.matches.filter(x=>x.sel).forEach(x=>{const t=F.teams.find(y=>y.name===x.team);if(t&&!t.sel){if(t.wid)to[x.mm.id]=t.wid;else t.sel=true;}});
   const keepT=new Set(F.teams.filter(t=>t.sel).map(t=>t.i));
   if(Array.isArray(d.teams)){const inc=d.teams.filter(t=>t&&!t.locked&&t.id!=='t-earth');d.teams=inc.filter((t,i)=>keepT.has(i));}else if(Array.isArray(d.roster)&&!keepT.has(0))delete d.roster;
@@ -6769,14 +6913,20 @@ function importText(txt){
   if(!ui.importTeamsOnly&&Array.isArray(d.teams)){const F=impFullPlan(d);if(F){ui.impF=F;ui.tuto=null;ui.sheet='impFull';render();return true;}}
   return importData(d);}
 function importData(d){
-  let n=0,rn=-1;const teamsOnly=!!ui.importTeamsOnly;ui.importTeamsOnly=false;
+  let n=0,rn=-1,rp=0;const teamsOnly=!!ui.importTeamsOnly;ui.importTeamsOnly=false;
   if(teamsOnly&&!(Array.isArray(d.teams)||Array.isArray(d.roster))){toast('Ce fichier ne contient aucun effectif','warn');return false;}
   try{
-    const list=teamsOnly?[]:(d.arch||[]).concat(d.cur&&Array.isArray(d.cur.ev)&&d.cur.ev.length?[d.cur]:[]);
-    if(list.length===1&&list[0]&&Array.isArray(list[0].ev)){const c=mergeCandidate(list[0]);if(c){ui.mergeQ={imp:lean(list[0]),where:c.where,id:c.m.id,by:c.by};ui.sheet='merge1';render();return true;}}
+    const list0=teamsOnly?[]:(d.arch||[]).concat(d.cur&&Array.isArray(d.cur.ev)&&d.cur.ev.length?[d.cur]:[]),list=list0.filter(mm=>mm&&Array.isArray(mm.ev)&&ptsOf(mm)); // V215 : matchs vides ignorés
+    if(!list.length&&list0.length&&!Array.isArray(d.teams)&&!Array.isArray(d.roster)){toast(tr('Ce fichier ne contient aucun point joué : rien à importer'),'warn');return false;}
+    if(list.length===1&&list[0]&&Array.isArray(list[0].ev)&&!store.arch.some(a=>a.id===list[0].id)){const c=mergeCandidate(list[0]);if(c){ui.mergeQ={imp:lean(list[0]),where:c.where,id:c.m.id,by:c.by};ui.sheet='merge1';render();return true;}}
     const ok=list.filter(mm=>mm&&mm.id&&Array.isArray(mm.ev));
     if(!Array.isArray(d.teams)&&ok.length){ui.imp=impPlan(d,ok);ui.tuto=null;ui.sheet='impPick';render();return true;}
-    list.forEach(mm=>{if(!mm||!mm.id||!Array.isArray(mm.ev))return;if(mm.id===store.cur.id||store.arch.some(a=>a.id===mm.id))return;store.arch.push(lean(mm));n++;});
+    const nid=new Set(),sN=Object.assign({},d.sNames||{});(d.teams||[]).forEach(t=>((t&&t.seasons)||[]).forEach(x=>{if(x&&x.id)sN[x.id]=x.name;}));
+    list.forEach(mm=>{if(!mm||!mm.id||!Array.isArray(mm.ev))return;const k=store.arch.findIndex(a=>a.id===mm.id);
+      // V215 : même identifiant : remplacé par la version du fichier si elle a plus de points (équipe, saison et ordre de l'appareil gardés)
+      if(k>=0){const x=store.arch[k];if(ptsOf(mm)>ptsOf(x)){const l=lean(mm);Object.assign(l,{teamId:x.teamId,team:x.team,seasonId:x.seasonId});if(x.order!=null)l.order=x.order;else delete l.order;store.arch[k]=l;rp++;}return;}
+      if(mm.id===store.cur.id){if(ptsOf(store.cur))return;store.cur.id=Date.now().toString(36)+'c';} // feuille vide qui porte le même identifiant
+      store.arch.push(lean(mm));nid.add(mm.id);n++;});
     store.arch.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
     // effectifs : équipe ressemblante (≥ 50 % de joueurs en commun) → proposition de remplacement ; sinon nouvelle équipe
     const inc=Array.isArray(d.teams)?d.teams.filter(t=>!t.locked&&t.id!=='t-earth').map(t=>({name:t.name,roster:t.roster,gender:t.gender,f4:t.f4,seasons:t.seasons,curSeason:t.curSeason})):Array.isArray(d.roster)?[{name:d.team||(d.cur&&d.cur.team)||'Équipe importée',roster:d.roster}]:[];
@@ -6787,14 +6937,16 @@ function importData(d){
       if(best){const cr=rosterOfT(store.teams.find(x=>x.id===best.id));if(JSON.stringify(R)===JSON.stringify(cr))return; // identique : rien à faire
         ui.importQ.push({name:t.name||'Équipe importée',R,match:best.id,k:best.k});}
       else{const nt=newTeamFrom(t.name,R);if(t.gender)nt.gender=t.gender;if(fc4(t.f4))nt.f4=fc4(t.f4);if(Array.isArray(t.seasons)&&t.seasons.length){nt.seasons=t.seasons.map(x=>({id:x.id,name:x.name,closed:!!x.closed}));nt.curSeason=nt.seasons.some(x=>x.id===t.curSeason)?t.curSeason:nt.seasons[nt.seasons.length-1].id;}rn=(rn<0?0:rn)+1;}});
-    inc.forEach(t=>{const x=store.teams.find(y=>y.name===t.name);if(!x||!Array.isArray(t.seasons))return;ensureSeasons(x);t.seasons.forEach(so=>{if(so&&so.id&&!x.seasons.some(y=>y.id===so.id))x.seasons.push({id:so.id,name:so.name,closed:true});});});
+    // saisons du fichier ajoutées à l'équipe de même nom, sauf si elle a déjà une saison de ce nom (les matchs y sont rangés, V215)
+    inc.forEach(t=>{const x=store.teams.find(y=>y.name===t.name);if(!x||!Array.isArray(t.seasons))return;ensureSeasons(x);t.seasons.forEach(so=>{if(so&&so.id&&!x.seasons.some(y=>y.id===so.id||String(y.name).toLowerCase()===String(so.name||'').toLowerCase()))x.seasons.push({id:so.id,name:so.name,closed:true});});});
     vrefSync();
     store.arch.forEach(a=>{if(!a.teamId||!store.teams.some(t=>t.id===a.teamId)){const t=store.teams.find(t=>t.name===a.team);a.teamId=t?t.id:store.teamId;}});
+    store.arch.forEach(a=>{if(nid.has(a.id))a.seasonId=seasonFor(teamOf(a),a,sN);}); // V215 : chaque match importé rangé dans une saison de son équipe
     if(ui.importQ.length)ui.sheet='teamImport';
-    save();
+    save();impDupCheck(nid);
   }catch(err){toast('Import interrompu : '+(err&&err.message||'données incomplètes'),'warn');return false;}
   try{render();}catch(err){}
-  const msg=[];if(rn>0)msg.push(`${rn} nouvelle${rn>1?'s':''} équipe${rn>1?'s':''}`);if(ui.importQ&&ui.importQ.length)msg.push('effectif à confirmer');if(n)msg.push(`${n} match(s) ajouté(s) à l'archive`);
+  const msg=[];if(rn>0)msg.push(`${rn} nouvelle${rn>1?'s':''} équipe${rn>1?'s':''}`);if(ui.importQ&&ui.importQ.length)msg.push('effectif à confirmer');if(n)msg.push(`${n} match(s) ajouté(s) à l'archive`);if(rp)msg.push(tr(rp>1?'{N} matchs complétés':'1 match complété').replace('{N}',rp));
   toast(msg.length?msg.join(' ; '):'Rien de nouveau : ces matchs sont déjà dans l\'archive',msg.length?'ok':'');
   return true;
 }
@@ -6811,6 +6963,7 @@ $('#importFile').addEventListener('change',e=>{
   r.onerror=()=>{toast('Impossible de lire ce fichier sur cet appareil','warn');e.target.value='';};
   r.readAsText(f,'utf-8');
 });
+$('#docFile').addEventListener('change',e=>{const F=[...(e.target.files||[])];e.target.value='';docAddFiles(F);}); // V215 : documents d'équipe
 // Vidéo importée dans le navigateur (développement) : lue depuis la mémoire, comme les enregistrements web
 // V208 : choix multiple (une vidéo seule ou plusieurs) : métadonnées lues pour chacune, puis vidImportMany
 $('#vidImpFile').addEventListener('change',e=>{const F=[...(e.target.files||[])];e.target.value='';if(!F.length)return;
